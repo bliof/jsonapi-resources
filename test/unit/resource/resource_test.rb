@@ -598,7 +598,7 @@ class ResourceTest < ActiveSupport::TestCase
     refute Api::V5::PostResource.exclude_link?(:self)
     refute Api::V5::PostResource.exclude_link?('self')
 
-    assert_raises do
+    assert_raises(RuntimeError) do
       Api::V5::PostResource.exclude_links :self
     end
   ensure

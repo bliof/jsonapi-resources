@@ -47,18 +47,18 @@ class JSONAPIRequestTest < ActiveSupport::TestCase
 
   def test_check_include_allowed
     reset_includes
-    JSONAPI::Request.new.check_include(ExpenseEntryResource, 'isoCurrency'.partition('.'))
+    res = JSONAPI::Request.new.check_include(ExpenseEntryResource, 'isoCurrency'.partition('.'))
 
-    assert true
+    assert_nil res
   ensure
     reset_includes
   end
 
   def test_check_nested_include_allowed
     reset_includes
-    JSONAPI::Request.new.check_include(ExpenseEntryResource, 'employee.expenseEntries'.partition('.'))
+    res = JSONAPI::Request.new.check_include(ExpenseEntryResource, 'employee.expenseEntries'.partition('.'))
 
-    assert true
+    assert_nil res
   ensure
     reset_includes
   end

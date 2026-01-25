@@ -6,24 +6,11 @@
 # Note that changes in the inspected code, or installation of new
 # versions of RuboCop, may require this file to be generated again.
 
-# Offense count: 14
-Lint/DuplicateMethods:
-  Exclude:
-    - 'lib/jsonapi/path_segment.rb'
-    - 'lib/jsonapi/processor.rb'
-    - 'test/controllers/controller_test.rb'
 
-# Offense count: 3
-# Configuration parameters: AllowComments, AllowEmptyLambdas.
-Lint/EmptyBlock:
-  Exclude:
-    - 'test/test_helper.rb'
 
-# Offense count: 2
-# Configuration parameters: AllowComments.
-Lint/EmptyClass:
-  Exclude:
-    - 'lib/jsonapi/formatter.rb'
+
+
+
 
 # Offense count: 6
 # Configuration parameters: AllowedParentClasses.
@@ -80,21 +67,9 @@ Metrics/ParameterLists:
 Metrics/PerceivedComplexity:
   Max: 26
 
-# Offense count: 1
-Minitest/AssertRaisesCompoundBody:
-  Exclude:
-    - 'test/unit/resource/relationship_test.rb'
 
-# Offense count: 3
-Minitest/UnspecifiedException:
-  Exclude:
-    - 'test/unit/resource/relationship_test.rb'
-    - 'test/unit/resource/resource_test.rb'
 
-# Offense count: 2
-Minitest/UselessAssertion:
-  Exclude:
-    - 'test/unit/jsonapi_request/jsonapi_request_test.rb'
+
 
 # Offense count: 1
 Naming/AccessorMethodName:
@@ -116,13 +91,7 @@ Naming/HeredocDelimiterNaming:
   Exclude:
     - 'test/fixtures/active_record.rb'
 
-# Offense count: 3
-# This cop supports unsafe autocorrection (--autocorrect-all).
-# Configuration parameters: EnforcedStyleForLeadingUnderscores.
-# SupportedStylesForLeadingUnderscores: disallowed, required, optional
-Naming/MemoizedInstanceVariableName:
-  Exclude:
-    - 'lib/jsonapi/basic_resource.rb'
+
 
 # Offense count: 5
 # Configuration parameters: EnforcedStyle, AllowedPatterns, ForbiddenIdentifiers, ForbiddenPatterns.
@@ -182,11 +151,7 @@ Security/Eval:
   Exclude:
     - 'test/unit/resource/resource_test.rb'
 
-# Offense count: 2
-Style/ClassVars:
-  Exclude:
-    - 'lib/jsonapi/acts_as_resource_controller.rb'
-    - 'lib/jsonapi/link_builder.rb'
+
 
 # Offense count: 1
 # This cop supports safe autocorrection (--autocorrect).
@@ -196,13 +161,7 @@ Style/ConditionalAssignment:
   Exclude:
     - 'lib/jsonapi/active_relation/join_manager.rb'
 
-# Offense count: 1
-# This cop supports unsafe autocorrection (--autocorrect-all).
-# Configuration parameters: EnforcedStyle.
-# SupportedStyles: allowed_in_returns, forbidden
-Style/DoubleNegation:
-  Exclude:
-    - 'lib/jsonapi/basic_resource.rb'
+
 
 # Offense count: 24
 # This cop supports safe autocorrection (--autocorrect).

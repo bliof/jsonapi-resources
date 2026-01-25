@@ -9,7 +9,7 @@ module JSONAPI
 
     def self.included(base)
       base.extend ClassMethods
-      base.cattr_reader :server_error_callbacks
+      base.cattr_accessor :server_error_callbacks
       base.include ActiveSupport::Callbacks
       base.define_callbacks :process_operations, terminator: lambda { |_target, result|
         result.lambda? && result.call == false
@@ -242,7 +242,7 @@ module JSONAPI
           end
         end.compact
         callbacks += method_callbacks
-        class_variable_set :@@server_error_callbacks, callbacks
+        self.server_error_callbacks = callbacks
       end
     end
   end

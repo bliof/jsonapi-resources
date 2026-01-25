@@ -135,11 +135,11 @@ module JSONAPI
       attr_writer :_allowed_filters, :_paginator, :_allowed_sort
 
       def routing_options(options)
-        @_routing_resource_options = options
+        @routing_resource_options = options
       end
 
       def routing_resource_options
-        @_routing_resource_options ||= {}
+        @routing_resource_options ||= {}
       end
 
       # Methods used in defining a resource class
@@ -228,7 +228,7 @@ module JSONAPI
       end
 
       def singleton(*attrs)
-        @_singleton = !!attrs[0] == attrs[0] ? attrs[0] : true
+        @singleton = [true, false].include?(attrs[0]) ? attrs[0] : true
         @_singleton_options = attrs.extract_options!
       end
 
@@ -237,7 +237,7 @@ module JSONAPI
       end
 
       def singleton?
-        @_singleton ||= false
+        @singleton ||= false
       end
 
       def filters(*attrs)
@@ -279,7 +279,7 @@ module JSONAPI
       end
 
       def fields
-        @_fields_cache ||= _relationships.keys | _attributes.keys
+        @fields ||= _relationships.keys | _attributes.keys
       end
 
       def resources_for(records, context)
@@ -670,7 +670,7 @@ module JSONAPI
       end
 
       def _clear_fields_cache
-        @_fields_cache = nil
+        @fields = nil
       end
 
       private

@@ -2,7 +2,7 @@
 
 module JSONAPI
   class Processor
-    attr_reader :resource_klass, :operation_type, :params, :context, :result, :result_options
+    attr_reader :resource_klass, :operation_type, :params, :context, :result
 
     def initialize(resource_klass, operation_type, params)
       @resource_klass = resource_klass

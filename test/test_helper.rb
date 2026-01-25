@@ -333,6 +333,7 @@ TestApp.routes.draw do
     JSONAPI.configuration.route_format = :camelized_route
     namespace :v4 do
       jsonapi_resources :posts do
+        # block required for jsonapi_resources
       end
 
       jsonapi_resources :expense_entries do
@@ -341,6 +342,7 @@ TestApp.routes.draw do
       end
 
       jsonapi_resources :iso_currencies do
+        # block required for jsonapi_resources
       end
 
       jsonapi_resources :books
@@ -351,6 +353,7 @@ TestApp.routes.draw do
       jsonapi_resources :people
 
       jsonapi_resources :posts do
+        # block required for jsonapi_resources
       end
       jsonapi_resources :painters
       jsonapi_resources :paintings

@@ -26,7 +26,7 @@ module JSONAPI
     end
 
     class Relationship
-      attr_reader :relationship, :resource_klass
+      attr_reader :relationship
 
       def initialize(relationship:, resource_klass: nil)
         @relationship = relationship

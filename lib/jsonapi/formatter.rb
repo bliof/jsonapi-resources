@@ -26,13 +26,9 @@ module JSONAPI
   end
 
   class KeyFormatter < Formatter
-    class << self
-    end
   end
 
   class RouteFormatter < Formatter
-    class << self
-    end
   end
 
   class ValueFormatter < Formatter
@@ -72,6 +68,7 @@ module JSONAPI
 end
 
 class UnderscoredKeyFormatter < JSONAPI::KeyFormatter
+  # formatted_key is already underscored
 end
 
 class CamelizedKeyFormatter < JSONAPI::KeyFormatter
@@ -123,6 +120,7 @@ class IdValueFormatter < JSONAPI::ValueFormatter
 end
 
 class UnderscoredRouteFormatter < JSONAPI::RouteFormatter
+  # formatted_route is already underscored
 end
 
 class CamelizedRouteFormatter < JSONAPI::RouteFormatter

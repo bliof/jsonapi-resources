@@ -9,8 +9,6 @@ module JSONAPI
                 :engine_mount_point,
                 :url_helpers
 
-    @@url_helper_methods = {}
-
     def initialize(config = {})
       @base_url = config[:base_url]
       @primary_resource_klass = config[:primary_resource_klass]

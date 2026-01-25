@@ -208,7 +208,7 @@ class HasOneRelationshipTest < ActiveSupport::TestCase
     refute relationship.exclude_link?(:self)
     refute relationship.exclude_link?('self')
 
-    assert_raises do
+    assert_raises(NoMethodError) do
       JSONAPI::Relationship::ToOne.new 'foo', :self
     end
   end
@@ -279,8 +279,8 @@ class HasOneRelationshipTest < ActiveSupport::TestCase
     refute relationship.exclude_link?(:self)
     refute relationship.exclude_link?('self')
 
-    assert_raises do
-      JSONAPI.configuration.default_exclude_links = :self
+    JSONAPI.configuration.default_exclude_links = :self
+    assert_raises(RuntimeError) do
       JSONAPI::Relationship::ToOne.new 'foo'
     end
 
