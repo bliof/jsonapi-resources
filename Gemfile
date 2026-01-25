@@ -13,6 +13,7 @@ gem 'pry'
 gem 'rake'
 gem 'rubocop'
 gem 'rubocop-minitest'
+gem 'rubocop-rake'
 gem 'simplecov'
 gem 'sqlite3', '>= 2.1'
 
