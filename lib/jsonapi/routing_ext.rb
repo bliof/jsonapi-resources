@@ -36,7 +36,7 @@ module ActionDispatch
           # Read-only: exclude all write actions
           options[:except] = %i[new edit create update destroy]
 
-          resource @resource_type, options do
+          resource @resource_type, **options do
             # Rails 8.1+ code path
             @jsonapi_resource_type = @resource_type
             if block_given?
@@ -84,7 +84,7 @@ module ActionDispatch
           # Read-only: exclude all write actions
           options[:except] = %i[new edit create update destroy]
 
-          resources @resource_type, options do
+          resources @resource_type, **options do
             # Rails 8.1+ code path
             @jsonapi_resource_type = @resource_type
             if block_given?

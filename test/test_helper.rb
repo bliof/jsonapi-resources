@@ -75,11 +75,6 @@ JSONAPI.configure do |config|
   config.json_key_format = :camelized_key
 end
 
-# Silence deprecation warnings
-if defined?(Rails.application) && Rails.application.respond_to?(:deprecators)
-  Rails.application.deprecators.silenced = true
-end
-
 puts "Testing With RAILS VERSION #{Rails.version}"
 
 DatabaseCleaner.allow_remote_database_url = true
