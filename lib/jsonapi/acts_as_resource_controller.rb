@@ -108,9 +108,9 @@ module JSONAPI
     end
 
     def verify_accept_header
-      unless valid_accept_media_type?
+      return if valid_accept_media_type?
         fail JSONAPI::Exceptions::NotAcceptableError.new(request.accept)
-      end
+      
     end
 
     def valid_accept_media_type?
@@ -200,9 +200,9 @@ module JSONAPI
       when ActionController::ParameterMissing
         errors = JSONAPI::Exceptions::ParameterMissing.new(e.param).errors
       else
-        if JSONAPI.configuration.exception_class_allowed?(e)
-          raise e
-        else
+        raise e if JSONAPI.configuration.exception_class_allowed?(e)
+          
+        
           if self.class.server_error_callbacks
             self.class.server_error_callbacks.each { |callback|
               safe_run_callback(callback, e)
@@ -215,7 +215,7 @@ module JSONAPI
           internal_server_error = JSONAPI::Exceptions::InternalServerError.new(e)
           Rails.logger.error { "Internal Server Error: #{e.message} #{e.backtrace.join("\n")}" }
           errors = internal_server_error.errors
-        end
+        
       end
 
       response_document.add_result(JSONAPI::ErrorsOperationResult.new(errors[0].status, errors), nil)

@@ -593,9 +593,9 @@ class Planet < ActiveRecord::Base
 
   def check_not_pluto
     # Pluto can't be a planet, so cancel the save
-    if name.downcase == 'pluto'
+    return unless name.downcase == 'pluto'
       throw(:abort)
-    end
+    
   end
 end
 
@@ -880,10 +880,10 @@ class SessionsController < ActionController::Base
   private
 
   def create_responses_relationships
-    if !params[:data][:relationships].nil? && !params[:data][:relationships][:responses].nil?
+    return unless !params[:data][:relationships].nil? && !params[:data][:relationships][:responses].nil?
       responses_params = params[:data][:relationships].delete(:responses)
       params[:data][:attributes][:responses] = responses_params
-    end
+    
   end
 end
 
@@ -921,11 +921,11 @@ end
 
 class PostSerializer < JSONAPI::ResourceSerializer
   def initialize(*)
-    if $PostSerializerRaisesErrors
-      raise PostsController::SerializeError
-    else
+    raise PostsController::SerializeError if $PostSerializerRaisesErrors
+      
+    
       super
-    end
+    
   end
 end
 
@@ -1420,9 +1420,9 @@ class PostResource < JSONAPI::Resource
 
   def title=(title)
     @model.title = title
-    if title == 'BOOM'
+    return unless title == 'BOOM'
       raise 'The Server just tested going boom. If this was a real emergency you would be really dead right now.'
-    end
+    
   end
 
   filters :title, :author, :tags, :comments
@@ -1968,9 +1968,9 @@ module Api
           current_user = options.dig(:context, :current_user)
 
           # Only book admins might filter for banned books
-          if current_user && current_user.book_admin
+          return unless current_user && current_user.book_admin
             records.where('books.banned = ?', value[0] == 'true')
-          end
+          
         end
       end
     end

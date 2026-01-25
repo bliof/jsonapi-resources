@@ -292,7 +292,7 @@ module JSONAPI
       def add_source_relationship(source_relationship)
         @source_relationship = source_relationship
 
-        if @source_relationship
+        return unless @source_relationship
           resource_klasses = {}
           source_relationship.resource_types.each do |related_resource_type|
             related_resource_klass = resource_klass.resource_klass_for(related_resource_type)
@@ -304,7 +304,7 @@ module JSONAPI
           @resource_join_tree[:root][:resource_klasses][resource_klass][:relationships][@source_relationship] = {
             source: true, resource_klasses: resource_klasses, join_type: join_type
           }
-        end
+        
       end
 
       def add_filters(filters)

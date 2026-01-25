@@ -20,11 +20,11 @@ module JSONAPI
         segment
       end
 
-      if ensure_default_field && parse_fields && @segments.last.is_a?(PathSegment::Relationship)
+      return unless ensure_default_field && parse_fields && @segments.last.is_a?(PathSegment::Relationship)
         last = @segments.last
         @segments << PathSegment::Field.new(resource_klass: last.resource_klass,
                                             field_name: last.resource_klass._primary_key)
-      end
+      
     end
 
     def relationship_segments

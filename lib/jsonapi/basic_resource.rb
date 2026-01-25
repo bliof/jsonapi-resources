@@ -97,14 +97,14 @@ module JSONAPI
 
         @_relationships = {}
 
-        if original_relationships.is_a?(Hash)
+        return unless original_relationships.is_a?(Hash)
           original_relationships.each_value do |relationship|
             options = relationship.options.dup
             options[:parent_resource] = self
             options[:inverse_relationship] = relationship.inverse_relationship
             _add_relationship(relationship.class, relationship.name, options)
           end
-        end
+        
       end
 
       def resource_klass_for(type)
@@ -171,9 +171,9 @@ module JSONAPI
           @model.public_send(options[:delegate] ? options[:delegate].to_sym : attr)
         end unless method_defined?(attr)
 
-        if options.fetch(:sortable, true) && !_has_sort?(attr)
+        return unless options.fetch(:sortable, true) && !_has_sort?(attr)
           sort attr
-        end
+        
       end
 
       def attribute_to_model_field(attribute)
@@ -371,19 +371,21 @@ module JSONAPI
           Integer(key)
         when :string
           return if key.nil?
-          if key.to_s.include?(',')
-            raise JSONAPI::Exceptions::InvalidFieldValue.new(:id, key)
-          else
+          raise JSONAPI::Exceptions::InvalidFieldValue.new(:id, key) if key.to_s.include?(',')
+            
+          
             key
-          end
+          
         when :uuid
           return if key.nil?
 
-          if key.to_s.match(/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/)
+          unless key.to_s.match(/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/)
+  raise JSONAPI::Exceptions::InvalidFieldValue.new(:id, key)
+end
             key
-          else
-            raise JSONAPI::Exceptions::InvalidFieldValue.new(:id, key)
-          end
+          
+            
+          
         else
           key_type.call(key, context)
         end
@@ -680,34 +682,34 @@ module JSONAPI
       private
 
       def check_reserved_resource_name(type, name)
-        if %i[ids types hrefs links].include?(type)
+        return unless %i[ids types hrefs links].include?(type)
           warn "[NAME COLLISION] `#{name}` is a reserved resource name."
           return
-        end
+        
       end
 
       def check_reserved_attribute_name(name)
-        if %i[type _cache_field cache_field].include?(name.to_sym)
+        return unless %i[type _cache_field cache_field].include?(name.to_sym)
           warn "[NAME COLLISION] `#{name}` is a reserved key in #{_resource_name_from_type(_type)}."
-        end
+        
       end
 
       def check_reserved_relationship_name(name)
-        if %i[id ids type types].include?(name.to_sym)
+        return unless %i[id ids type types].include?(name.to_sym)
           warn "[NAME COLLISION] `#{name}` is a reserved relationship name in #{_resource_name_from_type(_type)}."
-        end
+        
       end
 
       def check_duplicate_relationship_name(name)
-        if _relationships.include?(name.to_sym)
+        return unless _relationships.include?(name.to_sym)
           warn "[DUPLICATE RELATIONSHIP] `#{name}` has already been defined in #{_resource_name_from_type(_type)}."
-        end
+        
       end
 
       def check_duplicate_attribute_name(name)
-        if _attributes.include?(name.to_sym)
+        return unless _attributes.include?(name.to_sym)
           warn "[DUPLICATE ATTRIBUTE] `#{name}` has already been defined in #{_resource_name_from_type(_type)}."
-        end
+        
       end
     end
   end

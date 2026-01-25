@@ -16,9 +16,9 @@ module JSONAPI
                JSONAPI::PrimaryResourceTree.new(resources: source, include_related: include_related, options: options)
              end
 
-      if tree
+      return unless tree
         @resource_klasses = flatten_resource_tree(tree)
-      end
+      
     end
 
     def populate!(serializer, context, options)

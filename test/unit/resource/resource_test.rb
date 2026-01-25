@@ -421,11 +421,13 @@ class ResourceTest < ActiveSupport::TestCase
       key_type ->(key, context) {
         return key if key.nil?
 
-        if key.to_s.match(/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/)
+        unless key.to_s.match(/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/)
+  raise JSONAPI::Exceptions::InvalidFieldValue.new(:id, key)
+end
           key
-        else
-          raise JSONAPI::Exceptions::InvalidFieldValue.new(:id, key)
-        end
+        
+          
+        
       }
     end
 

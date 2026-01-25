@@ -170,7 +170,9 @@ module JSONAPI
       return extracted_fields if fields.nil?
 
       # Extract the fields for each type from the fields parameters
-      if fields.is_a?(ActionController::Parameters)
+      unless fields.is_a?(ActionController::Parameters)
+  fail JSONAPI::Exceptions::InvalidFieldFormat.new(error_object_overrides)
+end
         fields.each do |field, value|
           if value.is_a?(Array)
             resource_fields = value
@@ -179,9 +181,9 @@ module JSONAPI
           end
           extracted_fields[field] = resource_fields
         end
-      else
-        fail JSONAPI::Exceptions::InvalidFieldFormat.new(error_object_overrides)
-      end
+      
+        
+      
 
       # Validate the fields
       validated_fields = {}
@@ -198,22 +200,24 @@ module JSONAPI
           fail JSONAPI::Exceptions::InvalidResource.new(type, error_object_overrides)
         end
 
-        if type_resource.nil?
-          fail JSONAPI::Exceptions::InvalidResource.new(type, error_object_overrides)
-        else
-          unless values.nil?
+        fail JSONAPI::Exceptions::InvalidResource.new(type, error_object_overrides) if type_resource.nil?
+          
+        
+          fail JSONAPI::Exceptions::InvalidField.new(type, 'nil', error_object_overrides) if values.nil?
             valid_fields = type_resource.fields.collect { |key| format_key(key) }
             values.each do |field|
-              if valid_fields.include?(field)
+              unless valid_fields.include?(field)
+  fail JSONAPI::Exceptions::InvalidField.new(type, field, error_object_overrides)
+end
                 validated_fields[type].push unformat_key(field)
-              else
-                fail JSONAPI::Exceptions::InvalidField.new(type, field, error_object_overrides)
-              end
+              
+                
+              
             end
-          else
-            fail JSONAPI::Exceptions::InvalidField.new(type, 'nil', error_object_overrides)
-          end
-        end
+          
+            
+          
+        
       end
 
       validated_fields.deep_transform_keys { |key| unformat_key(key) }
@@ -223,18 +227,20 @@ module JSONAPI
       relationship_name = unformat_key(include_parts.first)
 
       relationship = resource_klass._relationship(relationship_name)
-      if relationship && format_key(relationship_name) == include_parts.first
+      unless relationship && format_key(relationship_name) == include_parts.first
+  fail JSONAPI::Exceptions::InvalidInclude.new(format_key(resource_klass._type), include_parts.first)
+end
         unless relationship.allow_include?(context)
           fail JSONAPI::Exceptions::InvalidInclude.new(format_key(resource_klass._type), include_parts.first)
         end
 
-        unless include_parts.last.empty?
+        return if include_parts.last.empty?
           check_include(Resource.resource_klass_for(resource_klass.module_path + relationship.class_name.to_s.underscore),
                         include_parts.last.partition('.'))
-        end
-      else
-        fail JSONAPI::Exceptions::InvalidInclude.new(format_key(resource_klass._type), include_parts.first)
-      end
+        
+      
+        
+      
     end
 
     def parse_include_directives(resource_klass, raw_include)
@@ -283,11 +289,11 @@ module JSONAPI
 
       filters.each do |key, value|
         filter = unformat_key(key)
-        if resource_klass._allowed_filter?(filter)
+        fail JSONAPI::Exceptions::FilterNotAllowed.new(key) unless resource_klass._allowed_filter?(filter)
           parsed_filters[filter] = value
-        else
-          fail JSONAPI::Exceptions::FilterNotAllowed.new(key)
-        end
+        
+          
+        
       end
 
       parsed_filters
@@ -328,16 +334,16 @@ module JSONAPI
     def check_sort_criteria(resource_klass, sort_criteria)
       sort_field = sort_criteria[:field]
 
-      unless resource_klass.sortable_field?(sort_field.to_sym, context)
+      return if resource_klass.sortable_field?(sort_field.to_sym, context)
         fail JSONAPI::Exceptions::InvalidSortCriteria.new(format_key(resource_klass._type), sort_field)
-      end
+      
     end
 
     def resolve_singleton_id(params, resource_klass)
-      if resource_klass.singleton? && params[:id].nil?
+      return unless resource_klass.singleton? && params[:id].nil?
         key = resource_klass.singleton_key(context)
         params[:id] = key
-      end
+      
     end
 
     def format_key(key)

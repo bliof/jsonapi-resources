@@ -146,7 +146,7 @@ module JSONAPI
     def initialize(fragments: nil, resources: nil, resource: nil, include_related: nil, options: nil)
       @fragments ||= {}
       @related_resource_trees ||= {}
-      if fragments || resources || resource
+      return unless fragments || resources || resource
         if fragments
           add_resource_fragments(fragments, include_related)
         end
@@ -160,7 +160,7 @@ module JSONAPI
         end
 
         complete_includes!(include_related, options)
-      end
+      
     end
 
     # Adds a Resource Fragment to the fragments hash

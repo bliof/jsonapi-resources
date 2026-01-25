@@ -44,9 +44,9 @@ module JSONAPI
     end
 
     def contents
-      if has_errors?
-        return { 'errors' => @global_errors }
-      else
+      return { 'errors' => @global_errors } if has_errors?
+        
+      
         hash = @serialized_results[0]
         meta = top_level_meta
         hash.merge!('meta' => meta) unless meta.empty?
@@ -55,7 +55,7 @@ module JSONAPI
         hash.merge!('links' => links) unless links.empty?
 
         return hash
-      end
+      
     end
 
     def status
@@ -98,9 +98,9 @@ module JSONAPI
         @top_level_meta[JSONAPI.configuration.top_level_meta_page_count_key] = result.page_count
       end
 
-      if result.warnings.any?
+      return unless result.warnings.any?
         @top_level_meta[:warnings] = result.warnings.collect(&:to_hash)
-      end
+      
     end
 
     def top_level_meta

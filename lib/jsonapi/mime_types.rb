@@ -19,11 +19,11 @@ module JSONAPI
       lambda do |body|
         begin
           data = JSON.parse(body)
-          if data.is_a?(Hash)
+          fail JSONAPI::Exceptions::InvalidRequestFormat.new unless data.is_a?(Hash)
             data.with_indifferent_access
-          else
-            fail JSONAPI::Exceptions::InvalidRequestFormat.new
-          end
+          
+            
+          
         rescue JSON::ParserError => e
           { _parser_exception: JSONAPI::Exceptions::BadRequest.new(e.to_s) }
         rescue => e

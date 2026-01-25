@@ -127,9 +127,9 @@ class OffsetPaginator < JSONAPI::Paginator
                                                      detail: "Limit exceeds maximum page size of #{JSONAPI.configuration.maximum_page_size}.")
     end
 
-    if @offset < 0
+    return unless @offset < 0
       fail JSONAPI::Exceptions::InvalidPageValue.new(:offset, @offset)
-    end
+    
   end
 end
 
@@ -221,8 +221,8 @@ class PagedPaginator < JSONAPI::Paginator
                                                      detail: "size exceeds maximum page size of #{JSONAPI.configuration.maximum_page_size}.")
     end
 
-    if @number < 1
+    return unless @number < 1
       fail JSONAPI::Exceptions::InvalidPageValue.new(:number, @number)
-    end
+    
   end
 end

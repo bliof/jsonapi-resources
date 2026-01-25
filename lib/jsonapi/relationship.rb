@@ -143,9 +143,9 @@ module JSONAPI
         @class_name = options.fetch(:class_name, name.to_s.camelize)
         @foreign_key ||= "#{name}_id".to_sym
         @foreign_key_on = options.fetch(:foreign_key_on, :self)
-        if parent_resource
+        return unless parent_resource
           @inverse_relationship = options.fetch(:inverse_relationship, parent_resource._type)
-        end
+        
       end
 
       def to_s
@@ -193,9 +193,9 @@ module JSONAPI
         @class_name = options.fetch(:class_name, name.to_s.camelize.singularize)
         @foreign_key ||= "#{name.to_s.singularize}_ids".to_sym
         @reflect = options.fetch(:reflect, true) == true
-        if parent_resource
+        return unless parent_resource
           @inverse_relationship = options.fetch(:inverse_relationship, parent_resource._type.to_s.singularize.to_sym)
-        end
+        
       end
 
       def to_s
