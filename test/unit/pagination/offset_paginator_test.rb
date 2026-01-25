@@ -1,12 +1,12 @@
-require File.expand_path('../../../test_helper', __FILE__)
+# frozen_string_literal: true
+
+require File.expand_path('../../test_helper', __dir__)
 require 'jsonapi-resources'
 
 class OffsetPaginatorTest < ActiveSupport::TestCase
-
   def test_offset_default_page_params
     params = ActionController::Parameters.new(
-      {
-      }
+      {}
     )
 
     paginator = OffsetPaginator.new(params)

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require 'active_record'
 require 'jsonapi-resources'
 
@@ -10,14 +12,14 @@ end
 ### DATABASE
 ActiveRecord::Schema.define do
   create_table :sessions, id: false, force: true do |t|
-    t.string :id, :limit => 36, :primary_key => true, null: false
-    t.string :survey_id, :limit => 36, null: false
+    t.string :id, limit: 36, primary_key: true, null: false
+    t.string :survey_id, limit: 36, null: false
 
     t.timestamps
   end
 
   create_table :responses, force: true do |t|
-    #t.string :id, :limit => 36, :primary_key => true, null: false
+    # t.string :id, :limit => 36, :primary_key => true, null: false
 
     t.string :session_id, limit: 36, null: false
 
@@ -87,12 +89,12 @@ ActiveRecord::Schema.define do
   create_table :posts_tags, force: true do |t|
     t.references :post, :tag, index: true
   end
-  add_index :posts_tags, [:post_id, :tag_id], unique: true
+  add_index :posts_tags, %i[post_id tag_id], unique: true
 
   create_table :special_post_tags, force: true do |t|
     t.references :post, :tag, index: true
   end
-  add_index :special_post_tags, [:post_id, :tag_id], unique: true
+  add_index :special_post_tags, %i[post_id tag_id], unique: true
 
   create_table :comments_tags, force: true do |t|
     t.references :comment, :tag, index: true
@@ -124,7 +126,7 @@ ActiveRecord::Schema.define do
   create_table :planets_tags, force: true do |t|
     t.references :planet, :tag, index: true
   end
-  add_index :planets_tags, [:planet_id, :tag_id], unique: true
+  add_index :planets_tags, %i[planet_id tag_id], unique: true
 
   create_table :planet_types, force: true do |t|
     t.string :name
@@ -214,7 +216,7 @@ ActiveRecord::Schema.define do
   create_table :purchase_orders_order_flags, force: true do |t|
     t.references :purchase_order, :order_flag, index: true
   end
-  add_index :purchase_orders_order_flags, [:purchase_order_id, :order_flag_id], unique: true, name: "po_flags_idx"
+  add_index :purchase_orders_order_flags, %i[purchase_order_id order_flag_id], unique: true, name: 'po_flags_idx'
 
   create_table :line_items, force: true do |t|
     t.integer  :purchase_order_id
@@ -304,12 +306,12 @@ ActiveRecord::Schema.define do
     t.timestamps null: false
   end
 
-  create_table :boxes, force: true  do |t|
+  create_table :boxes, force: true do |t|
     t.string :name
     t.timestamps null: false
   end
 
-  create_table :things, force: true  do |t|
+  create_table :things, force: true do |t|
     t.string :name
     t.references :user
     t.references :box
@@ -317,12 +319,12 @@ ActiveRecord::Schema.define do
     t.timestamps null: false
   end
 
-  create_table :users, force: true  do |t|
+  create_table :users, force: true do |t|
     t.string :name
     t.timestamps null: false
   end
 
-  create_table :related_things, force: true  do |t|
+  create_table :related_things, force: true do |t|
     t.string :name
     t.references :from, foreign_key: false
     t.references :to, foreign_key: false
@@ -433,34 +435,35 @@ end
 
 ### MODELS
 class Session < ActiveRecord::Base
-  self.primary_key = "id"
+  self.primary_key = 'id'
   has_many :responses
 end
 
 class Response < ActiveRecord::Base
-	belongs_to :session
-	has_one :paragraph, :class_name => "ResponseText::Paragraph"
+  belongs_to :session
+  has_one :paragraph, class_name: 'ResponseText::Paragraph'
 
-	def response_type
-		case self.type
-		when "Response::SingleTextbox"
-          "single_textbox"
-		else
-          "question"
-		end
-	end
-	def response_type=type
-		self.type = case type
-		when "single_textbox"
-          "Response::SingleTextbox"
-		else
-		  "Response"
-		end
-	end
+  def response_type
+    case type
+    when 'Response::SingleTextbox'
+      'single_textbox'
+    else
+      'question'
+    end
+  end
+
+  def response_type=(type)
+    self.type = case type
+                when 'single_textbox'
+                  'Response::SingleTextbox'
+                else
+                  'Response'
+                end
+  end
 end
 
 class Response::SingleTextbox < Response
-  has_one :paragraph, :class_name => "ResponseText::Paragraph", :foreign_key => :response_id
+  has_one :paragraph, class_name: 'ResponseText::Paragraph', foreign_key: :response_id
 end
 
 class ResponseText < ActiveRecord::Base
@@ -518,8 +521,8 @@ class Post < ActiveRecord::Base
     when "can't destroy me", "can't destroy me either"
       errors.add(:base, "can't destroy me")
       throw(:abort)
-    when "locked title"
-      errors.add(:title, "is locked")
+    when 'locked title'
+      errors.add(:title, 'is locked')
       throw(:abort)
     end
   end
@@ -590,9 +593,9 @@ class Planet < ActiveRecord::Base
 
   def check_not_pluto
     # Pluto can't be a planet, so cancel the save
-    if name.downcase == 'pluto'
-      throw(:abort)
-    end
+    return unless name.downcase == 'pluto'
+
+    throw(:abort)
   end
 end
 
@@ -613,7 +616,7 @@ class Crater < ActiveRecord::Base
 end
 
 class Preferences < ActiveRecord::Base
-  has_one :author, class_name: 'Person', :inverse_of => 'preferences'
+  has_one :author, class_name: 'Person', inverse_of: 'preferences'
 end
 
 class Fact < ActiveRecord::Base
@@ -648,11 +651,11 @@ end
 
 class Book < ActiveRecord::Base
   has_many :book_comments, -> { order(:id) }
-  has_many :approved_book_comments, -> { where(approved: true).order(:id) }, class_name: "BookComment"
+  has_many :approved_book_comments, -> { where(approved: true).order(:id) }, class_name: 'BookComment'
 
-  has_and_belongs_to_many :authors, join_table: :book_authors, class_name: "Person"
+  has_and_belongs_to_many :authors, join_table: :book_authors, class_name: 'Person'
 
-  scope :not_banned, -> {
+  scope :not_banned, lambda {
     where(banned: false)
   }
 end
@@ -664,11 +667,9 @@ class BookComment < ActiveRecord::Base
   belongs_to :book
 
   def self.for_user(current_user)
-    records = self.all
+    records = all
     # Hide the unapproved comments from people who are not book admins
-    unless current_user && current_user.book_admin
-      records = records.where(approved: true)
-    end
+    records = records.where(approved: true) unless current_user&.book_admin
     records
   end
 end
@@ -678,9 +679,7 @@ class BreedData
     @breeds = {}
   end
 
-  def breeds
-    @breeds
-  end
+  attr_reader :breeds
 
   def new_id
     @breeds.keys.max + 1
@@ -727,8 +726,8 @@ class Picture < ActiveRecord::Base
   belongs_to :author, class_name: 'Person', foreign_key: 'author_id'
 
   belongs_to :imageable, polymorphic: true
-  belongs_to :document, -> { where( pictures: { imageable_type: 'Document' } ) }, foreign_key: 'imageable_id'
-  belongs_to :product, -> { where( pictures: { imageable_type: 'Product' } ) }, foreign_key: 'imageable_id'
+  belongs_to :document, -> { where(pictures: { imageable_type: 'Document' }) }, foreign_key: 'imageable_id'
+  belongs_to :product, -> { where(pictures: { imageable_type: 'Product' }) }, foreign_key: 'imageable_id'
 
   has_one :file_properties, as: 'fileable'
 end
@@ -783,8 +782,8 @@ class Thing < ActiveRecord::Base
 end
 
 class RelatedThing < ActiveRecord::Base
-  belongs_to :from, class_name: "Thing", foreign_key: :from_id
-  belongs_to :to, class_name: "Thing", foreign_key: :to_id
+  belongs_to :from, class_name: 'Thing', foreign_key: :from_id
+  belongs_to :to, class_name: 'Thing', foreign_key: :to_id
 end
 
 class Question < ActiveRecord::Base
@@ -871,15 +870,17 @@ end
 ### CONTROLLERS
 class SessionsController < ActionController::Base
   include JSONAPI::ActsAsResourceController
-  before_action :create_responses_relationships, :only => [:create,:update]
+
+  before_action :create_responses_relationships, only: %i[create update]
 
   private
-    def create_responses_relationships
-      if !params[:data][:relationships].nil? && !params[:data][:relationships][:responses].nil?
-        responses_params = params[:data][:relationships].delete(:responses)
-        params[:data][:attributes][:responses] = responses_params
-      end
-    end
+
+  def create_responses_relationships
+    return unless !params[:data][:relationships].nil? && !params[:data][:relationships][:responses].nil?
+
+    responses_params = params[:data][:relationships].delete(:responses)
+    params[:data][:attributes][:responses] = responses_params
+  end
 end
 
 class AuthorsController < JSONAPI::ResourceControllerMetal
@@ -894,7 +895,6 @@ class BaseController < ActionController::Base
 end
 
 class PostsController < BaseController
-
   class SpecialError < StandardError; end
   class SubSpecialError < PostsController::SpecialError; end
   class SerializeError < StandardError; end
@@ -905,9 +905,9 @@ class PostsController < BaseController
     head :forbidden
   end
 
-  #called by test_on_server_error
-  def self.set_callback_message(error)
-    @callback_message = "Sent from method"
+  # called by test_on_server_error
+  def self.set_callback_message(_error)
+    @callback_message = 'Sent from method'
   end
 
   def resource_serializer_klass
@@ -917,11 +917,9 @@ end
 
 class PostSerializer < JSONAPI::ResourceSerializer
   def initialize(*)
-    if $PostSerializerRaisesErrors
-      raise PostsController::SerializeError
-    else
-      super
-    end
+    raise PostsController::SerializeError if $PostSerializerRaisesErrors
+
+    super
   end
 end
 
@@ -1018,7 +1016,7 @@ module Api
 
     class CratersController < JSONAPI::ResourceController
       def context
-        {current_user: $test_user}
+        { current_user: $test_user }
       end
     end
 
@@ -1029,7 +1027,7 @@ module Api
   module V2
     class AuthorsController < JSONAPI::ResourceController
       def context
-        {current_user: $test_user}
+        { current_user: $test_user }
       end
     end
 
@@ -1041,19 +1039,19 @@ module Api
 
     class PreferencesController < JSONAPI::ResourceController
       def context
-        {current_user: $test_user}
+        { current_user: $test_user }
       end
     end
 
     class BooksController < JSONAPI::ResourceController
       def context
-        {current_user: $test_user}
+        { current_user: $test_user }
       end
     end
 
     class BookCommentsController < JSONAPI::ResourceController
       def context
-        {current_user: $test_user}
+        { current_user: $test_user }
       end
     end
   end
@@ -1061,6 +1059,7 @@ module Api
   module V3
     class PostsController < JSONAPI::ResourceController
     end
+
     class MoonsController < JSONAPI::ResourceController
     end
   end
@@ -1082,7 +1081,7 @@ module Api
   module V5
     class AuthorsController < JSONAPI::ResourceController
       def serialization_options
-        {foo: 'bar'}
+        { foo: 'bar' }
       end
     end
 
@@ -1117,7 +1116,7 @@ module Api
 
     class PurchaseOrdersController < JSONAPI::ResourceController
       def context
-        {current_user: $test_user}
+        { current_user: $test_user }
       end
     end
 
@@ -1171,13 +1170,13 @@ module Api
 
     class PeopleController < JSONAPI::ResourceController
       def context
-        {current_user: $test_user}
+        { current_user: $test_user }
       end
     end
 
     class PreferencesController < JSONAPI::ResourceController
       def context
-        {current_user: $test_user}
+        { current_user: $test_user }
       end
     end
   end
@@ -1242,24 +1241,30 @@ class SessionResource < JSONAPI::Resource
 
   has_many :responses
 
-  def responses=params
-    params[:data].each { |datum|
-      response = @model.responses.build(((datum[:attributes].respond_to?(:permit))? datum[:attributes].permit(:response_type, :question_id) : datum[:attributes]))
+  def responses=(params)
+    params[:data].each do |datum|
+      response = @model.responses.build((if datum[:attributes].respond_to?(:permit)
+                                           datum[:attributes].permit(
+                                             :response_type, :question_id
+                                           )
+                                         else
+                                           datum[:attributes]
+                                         end))
 
-      (datum[:relationships] || {}).each_pair { |k,v|
+      (datum[:relationships] || {}).each_pair do |k, v|
         case k
-        when "paragraph"
-          response.paragraph = ResponseText::Paragraph.create(((v[:data][:attributes].respond_to?(:permit))? v[:data][:attributes].permit(:text) : v[:data][:attributes]))
+        when 'paragraph'
+          response.paragraph = ResponseText::Paragraph.create((v[:data][:attributes].respond_to?(:permit) ? v[:data][:attributes].permit(:text) : v[:data][:attributes]))
         end
-      }
-    }
+      end
+    end
   end
-  def responses
-  end
+
+  def responses; end
 
   def self.creatable_fields(context)
     super + [
-      :id,
+      :id
     ]
   end
 
@@ -1303,13 +1308,10 @@ class PersonResource < BaseResource
 
   def self.verify_name_filter(values, _context)
     values.each do |value|
-      if value.length < 3
-        raise JSONAPI::Exceptions::InvalidFilterValue.new(:name, value)
-      end
+      raise JSONAPI::Exceptions::InvalidFilterValue.new(:name, value) if value.length < 3
     end
-    return values
+    values
   end
-
 end
 
 class PersonWithEvenAndOddPostsResource < JSONAPI::Resource
@@ -1328,7 +1330,7 @@ end
 class SpecialPersonResource < SpecialBaseResource
   model_name 'Person'
 
-  def self.records(options = {})
+  def self.records(_options = {})
     Person.where(special: true)
   end
 end
@@ -1341,12 +1343,12 @@ class VehicleResource < JSONAPI::Resource
 end
 
 class CarResource < VehicleResource
-  model_name "Car"
+  model_name 'Car'
   attributes :drive_layout
 end
 
 class BoatResource < VehicleResource
-  model_name "Boat"
+  model_name 'Boat'
   attributes :length_at_water_line
 end
 
@@ -1364,7 +1366,7 @@ class CompanyResource < JSONAPI::Resource
 end
 
 class FirmResource < CompanyResource
-  model_name "Firm"
+  model_name 'Firm'
 end
 
 class TagResource < JSONAPI::Resource
@@ -1373,7 +1375,7 @@ class TagResource < JSONAPI::Resource
   has_many :posts
   has_many :comments
   # Not including the planets relationship so they don't get output
-  #has_many :planets
+  # has_many :planets
 end
 
 class SectionResource < JSONAPI::Resource
@@ -1404,7 +1406,7 @@ class PostResource < JSONAPI::Resource
   primary_key :id
 
   def self.default_sort
-    [{field: 'title', direction: :desc}, {field: 'id', direction: :desc}]
+    [{ field: 'title', direction: :desc }, { field: 'id', direction: :desc }]
   end
 
   def subject
@@ -1413,32 +1415,32 @@ class PostResource < JSONAPI::Resource
 
   def title=(title)
     @model.title = title
-    if title == 'BOOM'
-      raise 'The Server just tested going boom. If this was a real emergency you would be really dead right now.'
-    end
+    return unless title == 'BOOM'
+
+    raise 'The Server just tested going boom. If this was a real emergency you would be really dead right now.'
   end
 
   filters :title, :author, :tags, :comments
-  filter :id, verify: ->(values, context) {
+  filter :id, verify: lambda { |values, context|
     verify_keys(values, context)
-    return values
+    values
   }
   filter :ids,
-         verify: ->(values, context) {
+         verify: lambda { |values, context|
            verify_keys(values, context)
-           return values
+           values
          },
-         apply: -> (records, value, _options) {
+         apply: lambda { |records, value, _options|
            records.where('posts.id IN (?)', value)
          }
 
   filter :search,
-    verify: ->(values, context) {
-      values.all?{|v| (v.is_a?(Hash) || v.is_a?(ActionController::Parameters)) } && values
-    },
-    apply: -> (records, values, _options) {
-      records.where(title: values.first['title'])
-    }
+         verify: lambda { |values, _context|
+           values.all? { |v| v.is_a?(Hash) || v.is_a?(ActionController::Parameters) } && values
+         },
+         apply: lambda { |records, values, _options|
+           records.where(title: values.first['title'])
+         }
 
   filter 'tags.name'
 
@@ -1446,21 +1448,22 @@ class PostResource < JSONAPI::Resource
   filter 'comments.tags.name'
 
   def self.updatable_fields(context)
-    super(context) - [:author, :subject]
+    super - %i[author subject]
   end
 
   def self.creatable_fields(context)
-    super(context) - [:subject]
+    super - [:subject]
   end
 
   def self.sortable_fields(context)
-    super(context) - [:id] + [:"author.name"]
+    super - [:id] + [:'author.name']
   end
 
   def self.verify_key(key, context = nil)
     super(key)
-    raise JSONAPI::Exceptions::RecordNotFound.new(key) unless find_by_key(key, context: context)
-    return key
+    raise JSONAPI::Exceptions::RecordNotFound, key unless find_by_key(key, context: context)
+
+    key
   end
 end
 
@@ -1499,7 +1502,7 @@ class PoroResource < JSONAPI::BasicResource
 
   class << self
     def find_records(filters, options)
-      fail NotImplementedError, <<~EOF
+      raise NotImplementedError, <<~EOF
         Should be something like
         def find_records(filters, options)
           breeds = []
@@ -1514,7 +1517,7 @@ class PoroResource < JSONAPI::BasicResource
     end
 
     def find_record_by_key(key, options = {})
-      fail NotImplementedError, <<~EOF
+      raise NotImplementedError, <<~EOF
         Should be something like
         def find_record_by_key(key, options = {})
           $breed_data.breeds[key.to_i]
@@ -1523,7 +1526,7 @@ class PoroResource < JSONAPI::BasicResource
     end
 
     def find_records_by_keys(keys, options = {})
-      fail NotImplementedError, <<~EOF
+      raise NotImplementedError, <<~EOF
         Should be something like
         def find_records_by_keys(keys, options = {})
           breeds = []
@@ -1574,7 +1577,7 @@ class PoroResource < JSONAPI::BasicResource
     #
     # @return [Integer] the count
     def count(filters, options = {})
-      fail NotImplementedError, <<~EOF
+      raise NotImplementedError, <<~EOF
         Should be something like
         def count(filters, options)
           0
@@ -1607,39 +1610,36 @@ class PoroResource < JSONAPI::BasicResource
 end
 
 class BreedResource < PoroResource
-
   attribute :name, format: :title
 
   # This is unneeded, just here for testing
   routing_options param: :id
 
   class << self
-    def find_records(filters, options = {})
+    def find_records(filters, _options = {})
       breeds = []
       id_filter = filters[:id]
       id_filter = [id_filter] unless id_filter.nil? || id_filter.is_a?(Array)
-      $breed_data.breeds.values.each do |breed|
+      $breed_data.breeds.each_value do |breed|
         breeds.push(breed) unless id_filter && !id_filter.include?(breed.id)
       end
       breeds
     end
 
-    def find_record_by_key(key, options = {})
+    def find_record_by_key(key, _options = {})
       $breed_data.breeds[key.to_i]
     end
 
-    def find_records_by_keys(keys, options = {})
-      breeds = []
-      keys.each do |key|
-        breeds.push($breed_data.breeds[key.to_i])
+    def find_records_by_keys(keys, _options = {})
+      keys.map do |key|
+        $breed_data.breeds[key.to_i]
       end
-      breeds
     end
   end
 
   def _save
     super
-    return :accepted
+    :accepted
   end
 end
 
@@ -1678,12 +1678,15 @@ class CraterResource < JSONAPI::Resource
 
   has_one :moon
 
-  filter :description, apply: -> (records, value, options) {
-    fail "context not set" unless options[:context][:current_user] != nil && options[:context][:current_user] == $test_user
+  filter :description, apply: lambda { |records, value, options|
+    unless !options[:context][:current_user].nil? && options[:context][:current_user] == $test_user
+      raise 'context not set'
+    end
+
     records.where(concat_table_field(options.dig(:_relation_helper_options, :join_manager).source_join_details[:alias], :description) => value)
   }
 
-  def self.verify_key(key, context = nil)
+  def self.verify_key(key, _context = nil)
     key && String(key)
   end
 end
@@ -1691,13 +1694,14 @@ end
 class PreferencesResource < JSONAPI::Resource
   attribute :advanced_mode
 
-  singleton singleton_key: -> (context) {
+  singleton singleton_key: lambda { |context|
     key = context[:current_user].try(:preferences).try(:id)
-    raise JSONAPI::Exceptions::RecordNotFound.new(nil) if key.nil?
+    raise JSONAPI::Exceptions::RecordNotFound, nil if key.nil?
+
     key
   }
 
-  has_one :author, :foreign_key_on => :related, class_name: "Person"
+  has_one :author, foreign_key_on: :related, class_name: 'Person'
 end
 
 class FactResource < JSONAPI::Resource
@@ -1721,14 +1725,14 @@ class PictureResource < JSONAPI::Resource
   has_one :author
 
   has_one :imageable, polymorphic: true
-  has_one :file_properties, inverse_relationship: :fileable, :foreign_key_on => :related, polymorphic: true
+  has_one :file_properties, inverse_relationship: :fileable, foreign_key_on: :related, polymorphic: true
 
-  filter 'imageable.name', perform_joins: true, apply: -> (records, value, options) {
+  filter 'imageable.name', perform_joins: true, apply: lambda { |records, value, options|
     join_manager = options.dig(:_relation_helper_options, :join_manager)
     relationship = _relationship(:imageable)
     or_parts = relationship.resource_types.collect do |type|
       table_alias = join_manager.join_details_by_polymorphic_relationship(relationship, type)[:alias]
-      "#{concat_table_field(table_alias, "name")} = '#{value.first}'"
+      "#{concat_table_field(table_alias, 'name')} = '#{value.first}'"
     end
     records.where(Arel.sql(or_parts.join(' OR ')))
   }
@@ -1751,7 +1755,7 @@ class DocumentResource < JSONAPI::Resource
   has_many :pictures, inverse_relationship: :imageable
   has_one :author, class_name: 'Person'
 
-  has_one :file_properties, inverse_relationship: :fileable, :foreign_key_on => :related
+  has_one :file_properties, inverse_relationship: :fileable, foreign_key_on: :related
 end
 
 class ProductResource < JSONAPI::Resource
@@ -1759,7 +1763,7 @@ class ProductResource < JSONAPI::Resource
   has_many :pictures, inverse_relationship: :imageable
   has_one :designer, class_name: 'Person'
 
-  has_one :file_properties, inverse_relationship: :fileable, :foreign_key_on => :related
+  has_one :file_properties, inverse_relationship: :fileable, foreign_key_on: :related
 
   def picture_id
     _model.picture.id
@@ -1830,7 +1834,7 @@ module Api
       has_many :comments, acts_as_set: false
 
       def self.default_sort
-        [{field: 'title', direction: :asc}, {field: 'id', direction: :desc}]
+        [{ field: 'title', direction: :asc }, { field: 'id', direction: :desc }]
       end
 
       def subject
@@ -1843,8 +1847,8 @@ module Api
         self_link = options[:serializer].link_builder.self_link(self)
         self_link ||= ''
         {
-          'self' => self_link + '?secret=true',
-          'raw' => self_link + "/raw"
+          'self' => "#{self_link}?secret=true",
+          'raw' => "#{self_link}/raw"
         }
       end
     end
@@ -1896,42 +1900,42 @@ module Api
     end
 
     class BookResource < JSONAPI::Resource
-      attribute "title"
+      attribute 'title'
       attributes :isbn, :banned
 
-      has_many "authors", class_name: 'Authors'
+      has_many 'authors', class_name: 'Authors'
 
-      has_many "book_comments", relation_name: -> (options = {}) {
+      has_many 'book_comments', relation_name: lambda { |options = {}|
         context = options[:context]
         current_user = context ? context[:current_user] : nil
 
-        unless current_user && current_user.book_admin
-          :approved_book_comments
-        else
+        if current_user && current_user.book_admin
           :book_comments
+        else
+          :approved_book_comments
         end
       }, reflect: true
 
-      has_many "aliased_comments", class_name: 'BookComments', relation_name: :approved_book_comments
+      has_many 'aliased_comments', class_name: 'BookComments', relation_name: :approved_book_comments
 
       filter :book_comments,
-              apply: ->(records, value, options) {
-                context = options[:context]
-                current_user = context ? context[:current_user] : nil
+             apply: lambda { |records, value, options|
+               context = options[:context]
+               current_user = context ? context[:current_user] : nil
 
-                relation =
-                unless current_user && current_user.book_admin
-                  :approved_book_comments
-                else
-                  :book_comments
-                end
+               relation =
+                 if current_user && current_user.book_admin
+                   :book_comments
+                 else
+                   :approved_book_comments
+                 end
 
-                # Using an inner join here, which is different than the new default left_join
-                return records.joins(relation).references(relation).where('book_comments.id' => value)
-              }
+               # Using an inner join here, which is different than the new default left_join
+               records.joins(relation).references(relation).where('book_comments.id' => value)
+             }
 
       filter :banned, apply: :apply_filter_banned
-      filter :title, apply: ->(records, value, options) {
+      filter :title, apply: lambda { |records, value, _options|
         records.where('books.title LIKE ?', "#{value[0]}%")
       }
 
@@ -1949,9 +1953,7 @@ module Api
 
           records = super
           # Hide the banned books from people who are not book admins
-          unless current_user && current_user.book_admin
-            records = records.where(not_banned_books)
-          end
+          records = records.where(not_banned_books) unless current_user&.book_admin
           records
         end
 
@@ -1959,11 +1961,10 @@ module Api
           current_user = options.dig(:context, :current_user)
 
           # Only book admins might filter for banned books
-          if current_user && current_user.book_admin
-            records.where('books.banned = ?', value[0] == 'true')
-          end
-        end
+          return unless current_user&.book_admin
 
+          records.where('books.banned = ?', value[0] == 'true')
+        end
       end
     end
 
@@ -1974,21 +1975,19 @@ module Api
       has_one :author
 
       filters :book
-      filter :approved, apply: ->(records, value, options) {
+      filter :approved, apply: lambda { |records, value, options|
         context = options[:context]
         current_user = context ? context[:current_user] : nil
 
-        if current_user && current_user.book_admin
-          records.where(approved_comments(value[0] == 'true'))
-        end
+        records.where(approved_comments(value[0] == 'true')) if current_user && current_user.book_admin
       }
-      filter :body, apply: ->(records, value, options) {
+      filter :body, apply: lambda { |records, value, _options|
         records.where(BookComment.arel_table[:body].matches("%#{value[0]}%"))
       }
 
       # Add default sort to ensure stable ordering across cache/non-cache scenarios
       def self.default_sort
-        [{field: 'id', direction: :asc}]
+        [{ field: 'id', direction: :asc }]
       end
 
       class << self
@@ -2013,12 +2012,14 @@ module Api
   module V3
     class PostResource < PostResource; end
     class PreferencesResource < PreferencesResource; end
+
     class PlanetResource < JSONAPI::Resource
     end
+
     class MoonResource < JSONAPI::Resource
       has_one :planet, always_include_optional_linkage_data: true
 
-      def self.records(options = {})
+      def self.records(_options = {})
         Moon.joins(:planet).merge(Planet.where(name: 'Satern')) # sic
       end
     end
@@ -2031,13 +2032,14 @@ module Api
       class << self
         def records(options = {})
           # Sets up a performance issue for testing
-          super(options).joins(:comments)
+          super.joins(:comments)
         end
       end
     end
 
     class PersonResource < PersonResource; end
     class ExpenseEntryResource < ExpenseEntryResource; end
+
     class IsoCurrencyResource < IsoCurrencyResource
       has_many :expense_entries, exclude_links: :default
     end
@@ -2063,10 +2065,10 @@ module Api
       attribute :title
       attribute :body
 
-      has_one :author, class_name: 'Person', exclude_links: [:self, "related"]
-      has_one :section, exclude_links: [:self, :related]
+      has_one :author, class_name: 'Person', exclude_links: [:self, 'related']
+      has_one :section, exclude_links: %i[self related]
       has_many :tags, acts_as_set: true, inverse_relationship: :posts, exclude_links: :default
-      has_many :comments, acts_as_set: false, inverse_relationship: :post, exclude_links: ["self", :related]
+      has_many :comments, acts_as_set: false, inverse_relationship: :post, exclude_links: ['self', :related]
     end
 
     class AuthorResource < JSONAPI::Resource
@@ -2086,7 +2088,7 @@ module Api
       end
 
       def self.sortable_fields(context)
-        super(context) + [:"author_detail.author_stuff"]
+        super + [:'author_detail.author_stuff']
       end
     end
 
@@ -2096,7 +2098,7 @@ module Api
 
     class PaintingResource < JSONAPI::Resource
       model_name 'Painting'
-      attributes :title, :category #, :collector_roster
+      attributes :title, :category # , :collector_roster
       has_one :painter
       has_many :collectors
 
@@ -2119,7 +2121,7 @@ module Api
       attributes :name
       has_many :paintings
 
-      filter :name, apply: lambda { |records, value, options|
+      filter :name, apply: lambda { |records, value, _options|
         records.where('name LIKE ?', value)
       }
     end
@@ -2156,7 +2158,7 @@ module Api
       filter :name
 
       def self.sortable_fields(context)
-        super(context) + [:"author_detail.author_stuff"]
+        super + [:'author_detail.author_stuff']
       end
     end
 
@@ -2201,29 +2203,29 @@ module Api
       attribute :total
 
       has_one :customer
-      has_many :line_items, relation_name: -> (options = {}) {
-                            context = options[:context]
-                            current_user = context ? context[:current_user] : nil
+      has_many :line_items, relation_name: lambda { |options = {}|
+        context = options[:context]
+        current_user = context ? context[:current_user] : nil
 
-                            unless current_user && current_user.book_admin
-                              :line_items
-                            else
-                              :admin_line_items
-                            end
-                          },
-               reflect: false
+        if current_user && current_user.book_admin
+          :admin_line_items
+        else
+          :line_items
+        end
+      },
+                            reflect: false
 
       has_many :order_flags, acts_as_set: true,
-               relation_name: -> (options = {}) {
-                             context = options[:context]
-                             current_user = context ? context[:current_user] : nil
+                             relation_name: lambda { |options = {}|
+                               context = options[:context]
+                               current_user = context ? context[:current_user] : nil
 
-                             unless current_user && current_user.book_admin
-                               :order_flags
-                             else
-                               :admin_order_flags
-                             end
-                           }
+                               if current_user && current_user.book_admin
+                                 :admin_order_flags
+                               else
+                                 :order_flags
+                               end
+                             }
     end
 
     class OrderFlagResource < JSONAPI::Resource
@@ -2265,7 +2267,7 @@ module Api
 
       # Raise exception for failure in controller
       def name
-        fail "Something Exceptional Happened"
+        raise 'Something Exceptional Happened'
       end
     end
   end
@@ -2283,28 +2285,29 @@ module Api
     end
 
     class PostResource < PostResource
-      has_many :comments, apply_join: -> (records, relationship, resource_type, join_type, options) {
+      has_many :comments, apply_join: lambda { |records, relationship, _resource_type, join_type, options|
         case join_type
-          when :inner
-            records = records.joins(relationship.relation_name(options))
-          when :left
-            records = records.joins_left(relationship.relation_name(options))
+        when :inner
+          records = records.joins(relationship.relation_name(options))
+        when :left
+          records = records.joins_left(relationship.relation_name(options))
         end
-        records.where(comments: {approved: true})
+        records.where(comments: { approved: true })
       }
     end
 
     class TagResource < TagResource; end
     class SectionResource < SectionResource; end
+
     class CommentResource < CommentResource
-      has_one :author, class_name: 'Person', apply_join: -> (records, relationship, resource_type, join_type, options) {
+      has_one :author, class_name: 'Person', apply_join: lambda { |records, relationship, resource_type, join_type, options|
         records = apply_join(records: records,
                              relationship: relationship,
                              resource_type: resource_type,
                              join_type: join_type,
                              options: options)
 
-        records.where(author: {special: true})
+        records.where(author: { special: true })
       }
     end
 
@@ -2318,13 +2321,14 @@ module Api
     end
 
     class PreferencesResource < JSONAPI::Resource
-      singleton singleton_key: -> (context) {
+      singleton singleton_key: lambda { |context|
         key = context[:current_user].try(:preferences).try(:id)
-        raise JSONAPI::Exceptions::RecordNotFound.new(nil) if key.nil?
+        raise JSONAPI::Exceptions::RecordNotFound, nil if key.nil?
+
         key
       }
 
-      has_one :person, :foreign_key_on => :related
+      has_one :person, foreign_key_on: :related
 
       attribute :nickname
     end
@@ -2332,29 +2336,31 @@ module Api
 
   module V10
     class PersonResource < PersonResource; end
+
     class PostResource < PostResource
-      has_many :comments, apply_join: -> (records, relationship, resource_type, join_type, options) {
+      has_many :comments, apply_join: lambda { |records, relationship, _resource_type, join_type, options|
         case join_type
         when :inner
           records = records.joins(relationship.relation_name(options))
         when :left
           records = records.joins_left(relationship.relation_name(options))
         end
-        records.where(comments: {approved: true})
+        records.where(comments: { approved: true })
       }
     end
 
     class TagResource < TagResource; end
     class SectionResource < SectionResource; end
+
     class CommentResource < CommentResource
-      has_one :author, class_name: 'Person', apply_join: -> (records, relationship, resource_type, join_type, options) {
+      has_one :author, class_name: 'Person', apply_join: lambda { |records, relationship, resource_type, join_type, options|
         records = apply_join(records: records,
                              relationship: relationship,
                              resource_type: resource_type,
                              join_type: join_type,
                              options: options)
 
-        records.where(author: {special: true})
+        records.where(author: { special: true })
       }
     end
 
@@ -2448,14 +2454,14 @@ end
 
 module Legacy
   class FlatPost < ActiveRecord::Base
-    self.table_name = "posts"
+    self.table_name = 'posts'
   end
 end
 
 class FlatPostResource < JSONAPI::Resource
-  model_name "Legacy::FlatPost", add_model_hint: false
+  model_name 'Legacy::FlatPost', add_model_hint: false
 
-  model_hint model: "Legacy::FlatPost", resource: FlatPostResource
+  model_hint model: 'Legacy::FlatPost', resource: FlatPostResource
 
   attribute :title
 end
@@ -2468,14 +2474,13 @@ class BlogPost < ActiveRecord::Base
 end
 
 class BlogPostsController < JSONAPI::ResourceController
-
 end
 
 class BlogPostResource < JSONAPI::Resource
   model_name 'BlogPost', add_model_hint: false
   model_hint model: 'BlogPost', resource: BlogPostResource
 
-  attribute :name, :delegate => :title
+  attribute :name, delegate: :title
   attribute :body
 
   filter :name
@@ -2510,9 +2515,8 @@ end
 
 class PostProcessor < JSONAPI::Processor
   def find
-    if $PostProcessorRaisesErrors
-      raise PostsController::SubSpecialError
-    end
+    raise PostsController::SubSpecialError if $PostProcessorRaisesErrors
+
     # puts("In custom Operations Processor without Namespace")
     super
   end
@@ -2522,9 +2526,8 @@ module Api
   module V7
     class CategoryProcessor < JSONAPI::Processor
       def show
-        if $PostProcessorRaisesErrors
-          raise PostsController::SubSpecialError
-        end
+        raise PostsController::SubSpecialError if $PostProcessorRaisesErrors
+
         # puts("In custom Operations Processor without Namespace")
         super
       end
@@ -2535,10 +2538,6 @@ end
 module Api
   module V1
     class PostProcessor < JSONAPI::Processor
-      def show
-        # puts("In custom Operations Processor with Namespace")
-        super
-      end
     end
   end
 end
@@ -2568,7 +2567,7 @@ end
 
 class QuestionResource < JSONAPI::Resource
   has_one :answer
-  has_one :respondent, polymorphic: true, class_name: "Respondent", foreign_key_on: :related
+  has_one :respondent, polymorphic: true, class_name: 'Respondent', foreign_key_on: :related
 
   attributes :text
 end
@@ -2631,13 +2630,13 @@ class WorkerResource < JSONAPI::Resource
   attribute :name
 end
 
-class RobotResource < ::JSONAPI::Resource
+class RobotResource < JSONAPI::Resource
   attribute :name
   attribute :version, sortable: false
 
-  sort :lower_name, apply: ->(records, direction, _context) do
+  sort :lower_name, apply: lambda { |records, direction, _context|
     records.order("LOWER(robots.name) #{direction}")
-  end
+  }
 end
 
 ### PORO Data - don't do this in a production app

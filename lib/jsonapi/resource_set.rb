@@ -4,7 +4,6 @@ module JSONAPI
   # Contains a hash of resource types which contain a hash of resources, relationships and primary status keyed by
   # resource id.
   class ResourceSet
-
     attr_reader :resource_klasses, :populated
 
     def initialize(source, include_related = nil, options = nil)
@@ -17,9 +16,9 @@ module JSONAPI
                JSONAPI::PrimaryResourceTree.new(resources: source, include_related: include_related, options: options)
              end
 
-      if tree
-        @resource_klasses = flatten_resource_tree(tree)
-      end
+      return unless tree
+
+      @resource_klasses = flatten_resource_tree(tree)
     end
 
     def populate!(serializer, context, options)
@@ -39,10 +38,10 @@ module JSONAPI
       @resource_klasses.each_key do |resource_klass|
         missed_resource_ids[resource_klass] ||= []
 
-        serializer_config_key = serializer.config_key(resource_klass).gsub("/", "_")
+        serializer_config_key = serializer.config_key(resource_klass).gsub('/', '_')
         context_json = resource_klass.attribute_caching_context(context).to_json
         context_b64 = JSONAPI.configuration.resource_cache_digest_function.call(context_json)
-        context_key = "ATTR-CTX-#{context_b64.gsub("/", "_")}"
+        context_key = "ATTR-CTX-#{context_b64.gsub('/', '_')}"
 
         if resource_klass.caching?
           cache_ids = @resource_klasses[resource_klass].map do |(k, v)|
@@ -61,7 +60,7 @@ module JSONAPI
             )
           )
         else
-          @resource_klasses[resource_klass].keys.each do |k|
+          @resource_klasses[resource_klass].each_key do |k|
             if @resource_klasses[resource_klass][k][:resource].nil?
               missed_resource_ids[resource_klass] << k
             else
@@ -72,7 +71,9 @@ module JSONAPI
       end
 
       if lookups.any?
-        raise "You've declared some Resources as caching without providing a caching store" if JSONAPI.configuration.resource_cache.nil?
+        if JSONAPI.configuration.resource_cache.nil?
+          raise "You've declared some Resources as caching without providing a caching store"
+        end
 
         # Step Two execute the cache lookup
         found_resources = CachedResponseFragment.lookup(lookups, context)
@@ -109,27 +110,27 @@ module JSONAPI
       missed_resource_ids.each_pair do |resource_klass, ids|
         next if ids.empty?
 
-        find_opts = {context: context, fields: options[:fields]}
+        find_opts = { context: context, fields: options[:fields] }
         found_resources = resource_klass.find_to_populate_by_keys(ids, find_opts)
 
         found_resources.each do |resource|
           relationship_data = @resource_klasses[resource_klass][resource.id][:relationships]
 
           if resource_klass.caching?
-            serializer_config_key = serializer.config_key(resource_klass).gsub("/", "_")
+            serializer_config_key = serializer.config_key(resource_klass).gsub('/', '_')
             context_json = resource_klass.attribute_caching_context(context).to_json
             context_b64 = JSONAPI.configuration.resource_cache_digest_function.call(context_json)
-            context_key = "ATTR-CTX-#{context_b64.gsub("/", "_")}"
+            context_key = "ATTR-CTX-#{context_b64.gsub('/', '_')}"
 
             writes.push(CachedResponseFragment::Write.new(
-              resource_klass,
-              resource,
-              serializer,
-              serializer_config_key,
-              context,
-              context_key,
-              relationship_data
-            ))
+                          resource_klass,
+                          resource,
+                          serializer,
+                          serializer_config_key,
+                          context,
+                          context_key,
+                          relationship_data
+                        ))
           end
 
           register_resource(resource_klass, resource)
@@ -149,14 +150,17 @@ module JSONAPI
 
     def register_resource(resource_klass, resource, primary = false)
       @resource_klasses[resource_klass] ||= {}
-      @resource_klasses[resource_klass][resource.id] ||= {primary: resource.try(:primary) || primary, relationships: {}}
+      @resource_klasses[resource_klass][resource.id] ||= { primary: resource.try(:primary) || primary,
+                                                           relationships: {} }
       @resource_klasses[resource_klass][resource.id][:resource] = resource
     end
 
     private
 
     def report_stats(stats)
-      return unless JSONAPI.configuration.resource_cache_usage_report_function || JSONAPI.configuration.resource_cache.nil?
+      unless JSONAPI.configuration.resource_cache_usage_report_function || JSONAPI.configuration.resource_cache.nil?
+        return
+      end
 
       stats.each_pair do |resource_klass, stat|
         JSONAPI.configuration.resource_cache_usage_report_function.call(
@@ -169,13 +173,12 @@ module JSONAPI
 
     def flatten_resource_tree(resource_tree, flattened_tree = {})
       resource_tree.fragments.each_pair do |resource_rid, fragment|
-
         resource_klass = resource_rid.resource_klass
         id = resource_rid.id
 
         flattened_tree[resource_klass] ||= {}
 
-        flattened_tree[resource_klass][id] ||= {primary: fragment.primary, relationships: {}}
+        flattened_tree[resource_klass][id] ||= { primary: fragment.primary, relationships: {} }
         flattened_tree[resource_klass][id][:cache_id] ||= fragment.cache if fragment.cache
         flattened_tree[resource_klass][id][:resource] ||= fragment.resource if fragment.resource
 

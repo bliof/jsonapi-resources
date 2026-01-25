@@ -57,7 +57,7 @@ module JSONAPI
         subclass.immutable(true)
         subclass.caching(_caching)
         subclass.cache_field(_cache_field) if @_cache_field
-        subclass.singleton(singleton?, (_singleton_options.dup || {}))
+        subclass.singleton(singleton?, _singleton_options.dup || {})
         subclass.exclude_links(_exclude_links)
         subclass.paginator(@_paginator)
         subclass._attributes = (_attributes || {}).dup
@@ -79,9 +79,7 @@ module JSONAPI
         type = subclass.name.demodulize.sub(/Resource$/, '').underscore
         subclass._type = type.pluralize.to_sym
 
-        unless subclass._attributes[:id]
-          subclass.attribute :id, format: :id, readonly: true
-        end
+        subclass.attribute :id, format: :id, readonly: true unless subclass._attributes[:id]
 
         check_reserved_resource_name(subclass._type, subclass.name)
 
@@ -97,13 +95,13 @@ module JSONAPI
 
         @_relationships = {}
 
-        if original_relationships.is_a?(Hash)
-          original_relationships.each_value do |relationship|
-            options = relationship.options.dup
-            options[:parent_resource] = self
-            options[:inverse_relationship] = relationship.inverse_relationship
-            _add_relationship(relationship.class, relationship.name, options)
-          end
+        return unless original_relationships.is_a?(Hash)
+
+        original_relationships.each_value do |relationship|
+          options = relationship.options.dup
+          options[:parent_resource] = self
+          options[:inverse_relationship] = relationship.inverse_relationship
+          _add_relationship(relationship.class, relationship.name, options)
         end
       end
 
@@ -114,8 +112,9 @@ module JSONAPI
         resource_name = _resource_name_from_type(type_with_module)
         resource = resource_name.safe_constantize if resource_name
         if resource.nil?
-          fail NameError, "JSONAPI: Could not find resource '#{type}'. (Class #{resource_name} not found)"
+          raise NameError, "JSONAPI: Could not find resource '#{type}'. (Class #{resource_name} not found)"
         end
+
         resource
       end
 
@@ -129,22 +128,18 @@ module JSONAPI
 
       def resource_type_for(model)
         model_name = model.class.to_s.underscore
-        if _model_hints[model_name]
-          _model_hints[model_name]
-        else
-          model_name.rpartition('/').last
-        end
+        _model_hints[model_name] || model_name.rpartition('/').last
       end
 
       attr_accessor :_attributes, :_relationships, :_type, :_model_hints, :_routed, :_warned_missing_route
       attr_writer :_allowed_filters, :_paginator, :_allowed_sort
 
       def routing_options(options)
-        @_routing_resource_options = options
+        @routing_resource_options = options
       end
 
       def routing_resource_options
-        @_routing_resource_options ||= {}
+        @routing_resource_options ||= {}
       end
 
       # Methods used in defining a resource class
@@ -166,13 +161,15 @@ module JSONAPI
 
         @_attributes ||= {}
         @_attributes[attr] = options
-        define_method attr do
-          @model.public_send(options[:delegate] ? options[:delegate].to_sym : attr)
-        end unless method_defined?(attr)
-
-        if options.fetch(:sortable, true) && !_has_sort?(attr)
-          sort attr
+        unless method_defined?(attr)
+          define_method attr do
+            @model.public_send(options[:delegate] ? options[:delegate].to_sym : attr)
+          end
         end
+
+        return unless options.fetch(:sortable, true) && !_has_sort?(attr)
+
+        sort attr
       end
 
       def attribute_to_model_field(attribute)
@@ -183,7 +180,7 @@ module JSONAPI
                        attr && attr[:delegate] ? attr[:delegate].to_sym : attribute
                      end
 
-        { name: field_name, type: _model_class.attribute_types[field_name.to_s]}
+        { name: field_name, type: _model_class.attribute_types[field_name.to_s] }
       end
 
       def cast_to_attribute_type(value, type)
@@ -197,12 +194,12 @@ module JSONAPI
       def relationship(*attrs)
         options = attrs.extract_options!
         klass = case options[:to]
-                  when :one
-                    Relationship::ToOne
-                  when :many
-                    Relationship::ToMany
-                  else
-                    fail ArgumentError.new('to: must be either :one or :many')
+                when :one
+                  Relationship::ToOne
+                when :many
+                  Relationship::ToMany
+                else
+                  raise ArgumentError, 'to: must be either :one or :many'
                 end
         _add_relationship(klass, *attrs, options.except(:to))
       end
@@ -225,13 +222,13 @@ module JSONAPI
       end
 
       def model_hint(model: _model_name, resource: _type)
-        resource_type = ((resource.is_a?(Class)) && (resource < JSONAPI::BasicResource)) ? resource._type : resource.to_s
+        resource_type = resource.is_a?(Class) && (resource < JSONAPI::BasicResource) ? resource._type : resource.to_s
 
         _model_hints[model.to_s.gsub('::', '/').underscore] = resource_type.to_s
       end
 
       def singleton(*attrs)
-        @_singleton = (!!attrs[0] == attrs[0]) ? attrs[0] : true
+        @singleton = [true, false].include?(attrs[0]) ? attrs[0] : true
         @_singleton_options = attrs.extract_options!
       end
 
@@ -240,11 +237,13 @@ module JSONAPI
       end
 
       def singleton?
-        @_singleton ||= false
+        @singleton ||= false
       end
 
       def filters(*attrs)
-        @_allowed_filters.merge!(attrs.inject({}) { |h, attr| h[attr] = {}; h })
+        @_allowed_filters.merge!(attrs.each_with_object({}) do |attr, h|
+          h[attr] = {}
+        end)
       end
 
       def filter(attr, *args)
@@ -252,12 +251,14 @@ module JSONAPI
       end
 
       def sort(sorting, options = {})
-        self._allowed_sort[sorting.to_sym] = options
+        _allowed_sort[sorting.to_sym] = options
       end
 
       def sorts(*args)
         options = args.extract_options!
-        _allowed_sort.merge!(args.inject({}) { |h, sorting| h[sorting.to_sym] = options.dup; h })
+        _allowed_sort.merge!(args.each_with_object({}) do |sorting, h|
+          h[sorting.to_sym] = options.dup
+        end)
       end
 
       def primary_key(key)
@@ -278,7 +279,7 @@ module JSONAPI
       end
 
       def fields
-        @_fields_cache ||= _relationships.keys | _attributes.keys
+        @fields ||= _relationships.keys | _attributes.keys
       end
 
       def resources_for(records, context)
@@ -315,25 +316,23 @@ module JSONAPI
           end
         end
 
-        strategy = _allowed_filters.fetch(filter, Hash.new)[:verify]
+        strategy = _allowed_filters.fetch(filter, {})[:verify]
 
         if strategy
           values = call_method_or_proc(strategy, filter_values, context)
           [filter, values]
+        elsif is_filter_relationship?(filter)
+          verify_relationship_filter(filter, filter_values, context)
         else
-          if is_filter_relationship?(filter)
-            verify_relationship_filter(filter, filter_values, context)
-          else
-            verify_custom_filter(filter, filter_values, context)
-          end
+          verify_custom_filter(filter, filter_values, context)
         end
       end
 
-      def call_method_or_proc(strategy, *args)
+      def call_method_or_proc(strategy, *)
         if strategy.is_a?(Symbol) || strategy.is_a?(String)
-          send(strategy, *args)
+          send(strategy, *)
         else
-          strategy.call(*args)
+          strategy.call(*)
         end
       end
 
@@ -349,12 +348,12 @@ module JSONAPI
         if @_singleton_options && @_singleton_options[:singleton_key]
           strategy = @_singleton_options[:singleton_key]
           case strategy
-            when Proc
-              key = strategy.call(context)
-            when Symbol, String
-              key = send(strategy, context)
-            else
-              raise "singleton_key must be a proc or function name"
+          when Proc
+            key = strategy.call(context)
+          when Symbol, String
+            key = send(strategy, context)
+          else
+            raise 'singleton_key must be a proc or function name'
           end
         end
         key
@@ -366,30 +365,32 @@ module JSONAPI
         case key_type
         when :integer
           return if key.nil?
+
           Integer(key)
         when :string
           return if key.nil?
-          if key.to_s.include?(',')
-            raise JSONAPI::Exceptions::InvalidFieldValue.new(:id, key)
-          else
-            key
-          end
+          raise JSONAPI::Exceptions::InvalidFieldValue.new(:id, key) if key.to_s.include?(',')
+
+          key
+
         when :uuid
           return if key.nil?
-          if key.to_s.match(/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/)
-            key
-          else
+
+          unless key.to_s.match(/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/)
             raise JSONAPI::Exceptions::InvalidFieldValue.new(:id, key)
           end
+
+          key
+
         else
           key_type.call(key, context)
         end
-      rescue
+      rescue StandardError
         raise JSONAPI::Exceptions::InvalidFieldValue.new(:id, key)
       end
 
       def verify_keys(keys, context = nil)
-        return keys.collect do |key|
+        keys.collect do |key|
           verify_key(key, context)
         end
       end
@@ -416,27 +417,30 @@ module JSONAPI
 
       def _relationship(type)
         return nil unless type
+
         type = type.to_sym
         @_relationships[type]
       end
 
       def _model_name
         if _abstract
-           ''
+          ''
         else
           return @_model_name.to_s if defined?(@_model_name)
-          class_name = self.name
+
+          class_name = name
           return '' if class_name.nil?
+
           @_model_name = class_name.demodulize.sub(/Resource$/, '')
           @_model_name.to_s
         end
       end
 
       def _polymorphic_name
-        if !_polymorphic
-          ''
-        else
+        if _polymorphic
           @_polymorphic_name ||= _model_name.to_s.underscore
+        else
+          ''
         end
       end
 
@@ -445,7 +449,7 @@ module JSONAPI
       end
 
       def _default_primary_key
-        @_default_primary_key ||=_model_class.respond_to?(:primary_key) ? _model_class.primary_key : :id
+        @_default_primary_key ||= _model_class.respond_to?(:primary_key) ? _model_class.primary_key : :id
       end
 
       def _cache_field
@@ -476,9 +480,7 @@ module JSONAPI
         @_paginator = paginator
       end
 
-      def _polymorphic
-        @_polymorphic
-      end
+      attr_reader :_polymorphic
 
       def polymorphic(polymorphic = true)
         @_polymorphic = polymorphic
@@ -487,11 +489,12 @@ module JSONAPI
       def _polymorphic_types
         @poly_hash ||= {}.tap do |hash|
           ObjectSpace.each_object do |klass|
-            next unless Module === klass
-            if klass < ActiveRecord::Base
-              klass.reflect_on_all_associations(:has_many).select{|r| r.options[:as] }.each do |reflection|
-                (hash[reflection.options[:as]] ||= []) << klass.name.underscore
-              end
+            next unless Module === klass # rubocop:disable Style/CaseEquality
+
+            next unless klass < ActiveRecord::Base
+
+            klass.reflect_on_all_associations(:has_many).select { |r| r.options[:as] }.each do |reflection|
+              (hash[reflection.options[:as]] ||= []) << klass.name.underscore
             end
           end
         end
@@ -536,14 +539,14 @@ module JSONAPI
 
       def parse_exclude_links(exclude)
         case exclude
-          when :default, "default"
-            [:self]
-          when :none, "none"
-            []
-          when Array
-            exclude.collect {|link| link.to_sym}
-          else
-            fail "Invalid exclude_links"
+        when :default, 'default'
+          [:self]
+        when :none, 'none'
+          []
+        when Array
+          exclude.collect(&:to_sym)
+        else
+          raise 'Invalid exclude_links'
         end
       end
 
@@ -593,7 +596,7 @@ module JSONAPI
 
         @model_class = model_name.to_s.safe_constantize
         if @model_class.nil?
-          warn "[MODEL NOT FOUND] Model could not be found for #{self.name}. If this is a base Resource declare it as abstract."
+          warn "[MODEL NOT FOUND] Model could not be found for #{name}. If this is a base Resource declare it as abstract."
         end
 
         @model_class
@@ -611,12 +614,12 @@ module JSONAPI
         if name == 'JSONAPI::Resource'
           ''
         else
-          name =~ /::[^:]+\Z/ ? ($`.freeze.gsub('::', '/') + '/').underscore : ''
+          name =~ /::[^:]+\Z/ ? "#{::Regexp.last_match.pre_match.freeze.gsub('::', '/')}/".underscore : ''
         end
       end
 
       def default_sort
-        [{field: 'id', direction: :asc}]
+        [{ field: 'id', direction: :asc }]
       end
 
       def construct_order_options(sort_params)
@@ -647,13 +650,14 @@ module JSONAPI
 
       def define_relationship_methods(relationship_name, relationship_klass, options)
         register_relationship(
-            relationship_name,
-            relationship_klass.new(relationship_name, options)
+          relationship_name,
+          relationship_klass.new(relationship_name, options)
         )
       end
 
       def define_on_resource(method_name, &block)
         return if method_defined?(method_name)
+
         define_method(method_name, block)
       end
 
@@ -666,40 +670,40 @@ module JSONAPI
       end
 
       def _clear_fields_cache
-        @_fields_cache = nil
+        @fields = nil
       end
 
       private
 
       def check_reserved_resource_name(type, name)
-        if [:ids, :types, :hrefs, :links].include?(type)
-          warn "[NAME COLLISION] `#{name}` is a reserved resource name."
-          return
-        end
+        return unless %i[ids types hrefs links].include?(type)
+
+        warn "[NAME COLLISION] `#{name}` is a reserved resource name."
+        nil
       end
 
       def check_reserved_attribute_name(name)
-        if [:type, :_cache_field, :cache_field].include?(name.to_sym)
-          warn "[NAME COLLISION] `#{name}` is a reserved key in #{_resource_name_from_type(_type)}."
-        end
+        return unless %i[type _cache_field cache_field].include?(name.to_sym)
+
+        warn "[NAME COLLISION] `#{name}` is a reserved key in #{_resource_name_from_type(_type)}."
       end
 
       def check_reserved_relationship_name(name)
-        if [:id, :ids, :type, :types].include?(name.to_sym)
-          warn "[NAME COLLISION] `#{name}` is a reserved relationship name in #{_resource_name_from_type(_type)}."
-        end
+        return unless %i[id ids type types].include?(name.to_sym)
+
+        warn "[NAME COLLISION] `#{name}` is a reserved relationship name in #{_resource_name_from_type(_type)}."
       end
 
       def check_duplicate_relationship_name(name)
-        if _relationships.include?(name.to_sym)
-          warn "[DUPLICATE RELATIONSHIP] `#{name}` has already been defined in #{_resource_name_from_type(_type)}."
-        end
+        return unless _relationships.include?(name.to_sym)
+
+        warn "[DUPLICATE RELATIONSHIP] `#{name}` has already been defined in #{_resource_name_from_type(_type)}."
       end
 
       def check_duplicate_attribute_name(name)
-        if _attributes.include?(name.to_sym)
-          warn "[DUPLICATE ATTRIBUTE] `#{name}` has already been defined in #{_resource_name_from_type(_type)}."
-        end
+        return unless _attributes.include?(name.to_sym)
+
+        warn "[DUPLICATE ATTRIBUTE] `#{name}` has already been defined in #{_resource_name_from_type(_type)}."
       end
     end
   end

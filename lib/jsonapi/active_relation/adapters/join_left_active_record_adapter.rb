@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module JSONAPI
   module ActiveRelation
     module Adapters
@@ -13,14 +15,12 @@ module JSONAPI
             join_dependency = ActiveRecord::Associations::JoinDependency.new(self, columns, [])
             joins(join_dependency)
           end
-         end
+        end
 
-        alias_method :join_left, :joins_left
+        alias join_left joins_left
       end
 
-      if defined?(ActiveRecord)
-        ActiveRecord::Base.extend JoinLeftActiveRecordAdapter
-      end
+      ActiveRecord::Base.extend JoinLeftActiveRecordAdapter if defined?(ActiveRecord)
     end
   end
 end

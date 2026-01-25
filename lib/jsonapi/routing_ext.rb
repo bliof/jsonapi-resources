@@ -18,7 +18,7 @@ module ActionDispatch
           JSONAPI.configuration.route_formatter.format(route.to_s)
         end
 
-        def jsonapi_resource(*resources, &_block)
+        def jsonapi_resource(*resources, &)
           @resource_type = resources.first
           res = JSONAPI::Resource.resource_klass_for(resource_type_with_module_prefix(@resource_type))
 
@@ -34,7 +34,7 @@ module ActionDispatch
           options[:path] = format_route(@resource_type)
 
           # Read-only: exclude all write actions
-          options[:except] = [:new, :edit, :create, :update, :destroy]
+          options[:except] = %i[new edit create update destroy]
 
           resource @resource_type, options do
             # Rails 8.1+ code path
@@ -60,15 +60,13 @@ module ActionDispatch
           end
         end
 
-        def jsonapi_resources(*resources, &_block)
+        def jsonapi_resources(*resources, &)
           @resource_type = resources.first
           res = JSONAPI::Resource.resource_klass_for(resource_type_with_module_prefix(@resource_type))
 
           res._routed = true
 
-          if res.singleton?
-            warn "Singleton resource #{res} should use `jsonapi_resource` instead."
-          end
+          warn "Singleton resource #{res} should use `jsonapi_resource` instead." if res.singleton?
 
           options = resources.extract_options!.dup
           options[:controller] ||= @resource_type
@@ -84,7 +82,7 @@ module ActionDispatch
           end
 
           # Read-only: exclude all write actions
-          options[:except] = [:new, :edit, :create, :update, :destroy]
+          options[:except] = %i[new edit create update destroy]
 
           resources @resource_type, options do
             # Rails 8.1+ code path
@@ -107,8 +105,8 @@ module ActionDispatch
 
           # Read-only: only show relationship
           match "relationships/#{formatted_relationship_name}", controller: options[:controller],
-                action: 'show_relationship', relationship: link_type.to_s, via: [:get],
-                as: "relationships/#{link_type}"
+                                                                action: 'show_relationship', relationship: link_type.to_s, via: [:get],
+                                                                as: "relationships/#{link_type}"
         end
 
         def jsonapi_links(*links)
@@ -121,8 +119,8 @@ module ActionDispatch
 
           # Read-only: only show relationship
           match "relationships/#{formatted_relationship_name}", controller: options[:controller],
-                action: 'show_relationship', relationship: link_type.to_s, via: [:get],
-                as: "relationships/#{link_type}"
+                                                                action: 'show_relationship', relationship: link_type.to_s, via: [:get],
+                                                                as: "relationships/#{link_type}"
         end
 
         def jsonapi_related_resource(*relationship)
@@ -144,9 +142,9 @@ module ActionDispatch
           end
 
           match formatted_relationship_name, controller: options[:controller],
-                relationship: relationship.name, source: resource_type_with_module_prefix(source._type),
-                action: 'show_related_resource', via: [:get],
-                as: "related/#{relationship_name}"
+                                             relationship: relationship.name, source: resource_type_with_module_prefix(source._type),
+                                             action: 'show_related_resource', via: [:get],
+                                             as: "related/#{relationship_name}"
         end
 
         def jsonapi_related_resources(*relationship)

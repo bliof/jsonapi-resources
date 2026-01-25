@@ -9,9 +9,11 @@ module JSONAPI
 
     def self.included(base)
       base.extend ClassMethods
-      base.cattr_reader :server_error_callbacks
+      base.cattr_accessor :server_error_callbacks
       base.include ActiveSupport::Callbacks
-      base.define_callbacks :process_operations, terminator: ->(target, result) { result.lambda? && result.call == false }
+      base.define_callbacks :process_operations, terminator: lambda { |_target, result|
+        result.lambda? && result.call == false
+      }
     end
 
     attr_reader :response_document, :jsonapi_request
@@ -44,7 +46,7 @@ module JSONAPI
         run_callbacks :process_operations do
           execute_request
         end
-      rescue => e
+      rescue StandardError => e
         handle_exceptions(e)
       end
       render_response_document
@@ -59,8 +61,9 @@ module JSONAPI
         params,
         context: context,
         key_formatter: key_formatter,
-        server_error_callbacks: (self.class.server_error_callbacks || []))
-      fail JSONAPI::Exceptions::Errors.new(@jsonapi_request.errors) if @jsonapi_request.errors.any?
+        server_error_callbacks: self.class.server_error_callbacks || []
+      )
+      raise JSONAPI::Exceptions::Errors, @jsonapi_request.errors if @jsonapi_request.errors.any?
     end
 
     def execute_request
@@ -105,16 +108,16 @@ module JSONAPI
     end
 
     def verify_accept_header
-      unless valid_accept_media_type?
-        fail JSONAPI::Exceptions::NotAcceptableError.new(request.accept)
-      end
+      return if valid_accept_media_type?
+
+      raise JSONAPI::Exceptions::NotAcceptableError, request.accept
     end
 
     def valid_accept_media_type?
       media_types = media_types_for('Accept')
 
       media_types.blank? || media_types.any? do |media_type|
-        (media_type == JSONAPI::MEDIA_TYPE || media_type.start_with?(ALL_MEDIA_TYPES))
+        media_type == JSONAPI::MEDIA_TYPE || media_type.start_with?(ALL_MEDIA_TYPES)
       end
     end
 
@@ -181,10 +184,10 @@ module JSONAPI
 
     def create_response_document
       JSONAPI::ResponseDocument.new(
-          key_formatter: key_formatter,
-          base_meta: base_meta,
-          base_links: base_response_links,
-          request: request
+        key_formatter: key_formatter,
+        base_meta: base_meta,
+        base_links: base_response_links,
+        request: request
       )
     end
 
@@ -192,53 +195,46 @@ module JSONAPI
     # Note: Be sure to either call super(e) or handle JSONAPI::Exceptions::Error and raise unhandled exceptions
     def handle_exceptions(e)
       case e
-        when JSONAPI::Exceptions::Error
-          errors = e.errors
-        when ActionController::ParameterMissing
-          errors = JSONAPI::Exceptions::ParameterMissing.new(e.param).errors
-        else
-          if JSONAPI.configuration.exception_class_allowed?(e)
-            raise e
-          else
-            if self.class.server_error_callbacks
-              self.class.server_error_callbacks.each { |callback|
-                safe_run_callback(callback, e)
-              }
-            end
+      when JSONAPI::Exceptions::Error
+        errors = e.errors
+      when ActionController::ParameterMissing
+        errors = JSONAPI::Exceptions::ParameterMissing.new(e.param).errors
+      else
+        raise e if JSONAPI.configuration.exception_class_allowed?(e)
 
-            # Store exception for other middlewares
-            request.env['action_dispatch.exception'] ||= e
+        self.class.server_error_callbacks&.each do |callback|
+          safe_run_callback(callback, e)
+        end
 
-            internal_server_error = JSONAPI::Exceptions::InternalServerError.new(e)
-            Rails.logger.error { "Internal Server Error: #{e.message} #{e.backtrace.join("\n")}" }
-            errors = internal_server_error.errors
-          end
+        # Store exception for other middlewares
+        request.env['action_dispatch.exception'] ||= e
+
+        internal_server_error = JSONAPI::Exceptions::InternalServerError.new(e)
+        Rails.logger.error { "Internal Server Error: #{e.message} #{e.backtrace.join("\n")}" }
+        errors = internal_server_error.errors
+
       end
 
       response_document.add_result(JSONAPI::ErrorsOperationResult.new(errors[0].status, errors), nil)
     end
 
     def safe_run_callback(callback, error)
-      begin
-        callback.call(error)
-      rescue => e
-        Rails.logger.error { "Error in error handling callback: #{e.message} #{e.backtrace.join("\n")}" }
-        internal_server_error = JSONAPI::Exceptions::InternalServerError.new(e)
-        return JSONAPI::ErrorsOperationResult.new(internal_server_error.errors[0].code, internal_server_error.errors)
-      end
+      callback.call(error)
+    rescue StandardError => e
+      Rails.logger.error { "Error in error handling callback: #{e.message} #{e.backtrace.join("\n")}" }
+      internal_server_error = JSONAPI::Exceptions::InternalServerError.new(e)
+      JSONAPI::ErrorsOperationResult.new(internal_server_error.errors[0].code, internal_server_error.errors)
     end
 
     module ClassMethods
       def on_server_error(*args, &callback_block)
         callbacks ||= []
 
-        if callback_block
-          callbacks << callback_block
-        end
+        callbacks << callback_block if callback_block
 
         method_callbacks = args.map do |method|
-          ->(error) do
-            if self.respond_to? method
+          lambda do |error|
+            if respond_to? method
               send(method, error)
             else
               Rails.logger.warn("#{method} not defined on #{self}, skipping error callback")
@@ -246,9 +242,8 @@ module JSONAPI
           end
         end.compact
         callbacks += method_callbacks
-        self.class_variable_set :@@server_error_callbacks, callbacks
+        self.server_error_callbacks = callbacks
       end
     end
   end
 end
-

@@ -44,18 +44,16 @@ module JSONAPI
     end
 
     def contents
-      if has_errors?
-        return { 'errors' => @global_errors }
-      else
-        hash = @serialized_results[0]
-        meta = top_level_meta
-        hash.merge!('meta' => meta) unless meta.empty?
+      return { 'errors' => @global_errors } if has_errors?
 
-        links = top_level_links
-        hash.merge!('links' => links) unless links.empty?
+      hash = @serialized_results[0]
+      meta = top_level_meta
+      hash.merge!('meta' => meta) unless meta.empty?
 
-        return hash
-      end
+      links = top_level_links
+      hash.merge!('links' => links) unless links.empty?
+
+      hash
     end
 
     def status
@@ -81,7 +79,7 @@ module JSONAPI
         code = status.to_i
         max_status = code if max_status < code
       end
-      return (max_status / 100).floor * 100
+      (max_status / 100).floor * 100
       # :nocov:
     end
 
@@ -98,11 +96,9 @@ module JSONAPI
         @top_level_meta[JSONAPI.configuration.top_level_meta_page_count_key] = result.page_count
       end
 
-      if result.warnings.any?
-        @top_level_meta[:warnings] = result.warnings.collect do |warning|
-          warning.to_hash
-        end
-      end
+      return unless result.warnings.any?
+
+      @top_level_meta[:warnings] = result.warnings.collect(&:to_hash)
     end
 
     def top_level_meta
@@ -114,14 +110,15 @@ module JSONAPI
 
       # Build pagination links
       if result.is_a?(JSONAPI::ResourceSetOperationResult) ||
-          result.is_a?(JSONAPI::ResourcesSetOperationResult) ||
-          result.is_a?(JSONAPI::RelatedResourcesSetOperationResult)
+         result.is_a?(JSONAPI::ResourcesSetOperationResult) ||
+         result.is_a?(JSONAPI::RelatedResourcesSetOperationResult)
 
         result.pagination_params.each_pair do |link_name, params|
           if result.is_a?(JSONAPI::RelatedResourcesSetOperationResult)
             relationship = result.source_resource.class._relationships[result._type.to_sym]
             unless relationship.exclude_link?(link_name)
-              link = serializer.link_builder.relationships_related_link(result.source_resource, relationship, query_params(params))
+              link = serializer.link_builder.relationships_related_link(result.source_resource, relationship,
+                                                                        query_params(params))
             end
           else
             unless serializer.link_builder.primary_resource_klass.exclude_link?(link_name)
@@ -143,14 +140,16 @@ module JSONAPI
 
       request = @options[:request]
       if request.params[:fields]
-        query_params[:fields] = request.params[:fields].respond_to?(:to_unsafe_hash) ? request.params[:fields].to_unsafe_hash : request.params[:fields]
+        query_params[:fields] =
+          request.params[:fields].respond_to?(:to_unsafe_hash) ? request.params[:fields].to_unsafe_hash : request.params[:fields]
       end
 
       query_params[:include] = request.params[:include] if request.params[:include]
       query_params[:sort] = request.params[:sort] if request.params[:sort]
 
       if request.params[:filter]
-        query_params[:filter] = request.params[:filter].respond_to?(:to_unsafe_hash) ? request.params[:filter].to_unsafe_hash : request.params[:filter]
+        query_params[:filter] =
+          request.params[:filter].respond_to?(:to_unsafe_hash) ? request.params[:filter].to_unsafe_hash : request.params[:filter]
       end
 
       query_params

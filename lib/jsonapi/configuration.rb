@@ -6,50 +6,18 @@ require 'concurrent'
 
 module JSONAPI
   class Configuration
-    attr_reader :json_key_format,
-                :resource_key_type,
-                :route_format,
-                :raise_if_parameters_not_allowed,
-                :warn_on_route_setup_issues,
-                :warn_on_missing_routes,
-                :warn_on_performance_issues,
-                :default_allow_include_to_one,
-                :default_allow_include_to_many,
-                :allow_sort,
-                :allow_filter,
-                :default_paginator,
-                :default_page_size,
-                :maximum_page_size,
-                :default_processor_klass_name,
-                :use_text_errors,
-                :top_level_links_include_pagination,
-                :top_level_meta_include_record_count,
-                :top_level_meta_record_count_key,
-                :top_level_meta_include_page_count,
-                :top_level_meta_page_count_key,
-                :include_backtraces_in_errors,
-                :include_application_backtraces_in_errors,
-                :exception_class_allowlist,
-                :allow_all_exceptions,
-                :always_include_to_one_linkage_data,
-                :always_include_to_many_linkage_data,
-                :cache_formatters,
-                :resource_cache,
-                :default_caching,
-                :default_resource_cache_field,
-                :resource_cache_digest_function,
-                :resource_cache_usage_report_function,
-                :default_exclude_links,
-                :use_related_resource_records_for_joins
+    attr_accessor :raise_if_parameters_not_allowed, :warn_on_route_setup_issues, :warn_on_missing_routes,
+                  :warn_on_performance_issues, :default_allow_include_to_one, :default_allow_include_to_many, :allow_sort, :allow_filter, :default_paginator, :default_page_size, :maximum_page_size, :use_text_errors, :top_level_links_include_pagination, :top_level_meta_include_record_count, :top_level_meta_record_count_key, :top_level_meta_include_page_count, :top_level_meta_page_count_key, :include_backtraces_in_errors, :include_application_backtraces_in_errors, :exception_class_allowlist, :allow_all_exceptions, :always_include_to_one_linkage_data, :always_include_to_many_linkage_data, :resource_cache, :default_caching, :default_resource_cache_field, :resource_cache_digest_function, :resource_cache_usage_report_function, :default_exclude_links, :use_related_resource_records_for_joins, :resource_key_type
+    attr_reader :json_key_format, :route_format, :default_processor_klass_name, :cache_formatters
 
     def initialize
-      #:underscored_key, :camelized_key, :dasherized_key, or custom
+      # :underscored_key, :camelized_key, :dasherized_key, or custom
       self.json_key_format = :dasherized_key
 
-      #:underscored_route, :camelized_route, :dasherized_route, or custom
+      # :underscored_route, :camelized_route, :dasherized_route, or custom
       self.route_format = :dasherized_route
 
-      #:integer, :uuid, :string, or custom (provide a proc)
+      # :integer, :uuid, :string, or custom (provide a proc)
       self.resource_key_type = :integer
 
       # optional request features
@@ -147,50 +115,42 @@ module JSONAPI
 
     def json_key_format=(format)
       @json_key_format = format
-      if defined?(@cache_formatters)
-        @key_formatter_tlv = Concurrent::ThreadLocalVar.new
-      end
+      return unless defined?(@cache_formatters)
+
+      @key_formatter_tlv = Concurrent::ThreadLocalVar.new
     end
 
     def route_format=(format)
       @route_format = format
-      if defined?(@cache_formatters)
-        @route_formatter_tlv = Concurrent::ThreadLocalVar.new
-      end
+      return unless defined?(@cache_formatters)
+
+      @route_formatter_tlv = Concurrent::ThreadLocalVar.new
     end
 
     def key_formatter
-      if self.cache_formatters
+      if cache_formatters
         formatter = @key_formatter_tlv.value
         return formatter if formatter
       end
 
-      formatter = JSONAPI::Formatter.formatter_for(self.json_key_format)
+      formatter = JSONAPI::Formatter.formatter_for(json_key_format)
 
-      if self.cache_formatters
-        formatter = @key_formatter_tlv.value = formatter.cached
-      end
+      formatter = @key_formatter_tlv.value = formatter.cached if cache_formatters
 
-      return formatter
-    end
-
-    def resource_key_type=(key_type)
-      @resource_key_type = key_type
+      formatter
     end
 
     def route_formatter
-      if self.cache_formatters
+      if cache_formatters
         formatter = @route_formatter_tlv.value
         return formatter if formatter
       end
 
-      formatter = JSONAPI::Formatter.formatter_for(self.route_format)
+      formatter = JSONAPI::Formatter.formatter_for(route_format)
 
-      if self.cache_formatters
-        formatter = @route_formatter_tlv.value = formatter.cached
-      end
+      formatter = @route_formatter_tlv.value = formatter.cached if cache_formatters
 
-      return formatter
+      formatter
     end
 
     def exception_class_allowed?(e)
@@ -206,60 +166,6 @@ module JSONAPI
       @default_processor_klass = nil
       @default_processor_klass_name = default_processor_klass_name
     end
-
-    attr_writer :allow_sort, :allow_filter, :default_allow_include_to_one, :default_allow_include_to_many
-
-    attr_writer :default_paginator
-
-    attr_writer :default_page_size
-
-    attr_writer :maximum_page_size
-
-    attr_writer :use_text_errors
-
-    attr_writer :top_level_links_include_pagination
-
-    attr_writer :top_level_meta_include_record_count
-
-    attr_writer :top_level_meta_record_count_key
-
-    attr_writer :top_level_meta_include_page_count
-
-    attr_writer :top_level_meta_page_count_key
-
-    attr_writer :include_backtraces_in_errors
-
-    attr_writer :include_application_backtraces_in_errors
-
-    attr_writer :exception_class_allowlist
-
-    attr_writer :allow_all_exceptions
-
-    attr_writer :always_include_to_one_linkage_data
-
-    attr_writer :always_include_to_many_linkage_data
-
-    attr_writer :raise_if_parameters_not_allowed
-
-    attr_writer :warn_on_route_setup_issues
-
-    attr_writer :warn_on_missing_routes
-
-    attr_writer :warn_on_performance_issues
-
-    attr_writer :resource_cache
-
-    attr_writer :default_caching
-
-    attr_writer :default_resource_cache_field
-
-    attr_writer :resource_cache_digest_function
-
-    attr_writer :resource_cache_usage_report_function
-
-    attr_writer :default_exclude_links
-
-    attr_writer :use_related_resource_records_for_joins
   end
 
   class << self

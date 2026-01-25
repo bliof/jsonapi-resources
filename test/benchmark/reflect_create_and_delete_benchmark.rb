@@ -1,4 +1,6 @@
-require File.expand_path('../../test_helper', __FILE__)
+# frozen_string_literal: true
+
+require File.expand_path('../test_helper', __dir__)
 
 class ReflectCreateAndDeleteBenchmark < IntegrationBenchmark
   def setup
@@ -9,37 +11,41 @@ class ReflectCreateAndDeleteBenchmark < IntegrationBenchmark
     post '/posts/15/relationships/comments', params:
       {
         'data' => [
-          {type: 'comments', id: 1},
-          {type: 'comments', id: 2},
-          {type: 'comments', id: 3}
+          { type: 'comments', id: 1 },
+          { type: 'comments', id: 2 },
+          { type: 'comments', id: 3 }
         ]
       }.to_json,
-        headers: {
-          "CONTENT_TYPE" => JSONAPI::MEDIA_TYPE,
-          'Accept' => JSONAPI::MEDIA_TYPE
-        }
+                                             headers: {
+                                               'CONTENT_TYPE' => JSONAPI::MEDIA_TYPE,
+                                               'Accept' => JSONAPI::MEDIA_TYPE
+                                             }
+
     assert_response :no_content
     post_object = Post.find(15)
-    assert_equal 3, post_object.comments.collect { |comment| comment.id }.length
+
+    assert_equal 3, post_object.comments.collect(&:id).length
 
     delete '/posts/15/relationships/comments', params:
       {
         'data' => [
-          {type: 'comments', id: 1},
-          {type: 'comments', id: 2},
-          {type: 'comments', id: 3}
+          { type: 'comments', id: 1 },
+          { type: 'comments', id: 2 },
+          { type: 'comments', id: 3 }
         ]
       }.to_json,
-        headers: {
-          "CONTENT_TYPE" => JSONAPI::MEDIA_TYPE,
-          'Accept' => JSONAPI::MEDIA_TYPE
-        }
+                                               headers: {
+                                                 'CONTENT_TYPE' => JSONAPI::MEDIA_TYPE,
+                                                 'Accept' => JSONAPI::MEDIA_TYPE
+                                               }
+
     assert_response :no_content
     post_object = Post.find(15)
-    assert_equal 0, post_object.comments.collect { |comment| comment.id }.length
+
+    assert_equal 0, post_object.comments.collect(&:id).length
   end
 
-  # ToDo: Cleanup fixtures and session so benchmarks are consistent without an order dependence.
+  # TODO: Cleanup fixtures and session so benchmarks are consistent without an order dependence.
 
   # def bench_create_and_delete
   #   reflect = ENV['REFLECT']

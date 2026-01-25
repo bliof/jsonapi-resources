@@ -1,4 +1,6 @@
-require File.expand_path('../../test_helper', __FILE__)
+# frozen_string_literal: true
+
+require File.expand_path('../test_helper', __dir__)
 
 class TestCallbacksController < JSONAPI::ResourceController
   include JSONAPI::ActsAsResourceController
@@ -30,9 +32,9 @@ class CallbacksTest < ActionController::TestCase
     @controller.index
 
     # Verify callback ran
-    assert @controller.callback_run, "Callback should have been run after process_request"
+    assert @controller.callback_run, 'Callback should have been run after process_request'
 
     # Verify callback received the controller instance
-    assert_equal @controller, @controller.callback_object, "Callback should be passed the controller instance"
+    assert_equal @controller, @controller.callback_object, 'Callback should be passed the controller instance'
   end
 end

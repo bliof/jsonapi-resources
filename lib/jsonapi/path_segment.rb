@@ -11,20 +11,22 @@ module JSONAPI
           unless relationship.resource_types.include?(last_part)
             raise JSONAPI::Exceptions::InvalidRelationship.new(source_resource_klass._type, segment_string)
           end
+
           resource_klass = source_resource_klass.resource_klass_for(last_part)
         end
-        return PathSegment::Relationship.new(relationship: relationship, resource_klass: resource_klass)
+        PathSegment::Relationship.new(relationship: relationship, resource_klass: resource_klass)
       else
         if last_part.blank? && parse_fields
           return PathSegment::Field.new(resource_klass: source_resource_klass, field_name: first_part)
-        else
-          raise JSONAPI::Exceptions::InvalidRelationship.new(source_resource_klass._type, segment_string)
         end
+
+        raise JSONAPI::Exceptions::InvalidRelationship.new(source_resource_klass._type, segment_string)
+
       end
     end
 
     class Relationship
-      attr_reader :relationship, :resource_klass
+      attr_reader :relationship
 
       def initialize(relationship:, resource_klass: nil)
         @relationship = relationship
@@ -70,7 +72,7 @@ module JSONAPI
 
       def to_s
         # :nocov:
-        "#{resource_klass._type}.#{field_name.to_s}"
+        "#{resource_klass._type}.#{field_name}"
         # :nocov:
       end
     end

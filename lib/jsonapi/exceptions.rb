@@ -15,7 +15,7 @@ module JSONAPI
 
       def errors
         # :nocov:
-        raise NotImplementedError, "Subclass of Error must implement errors method"
+        raise NotImplementedError, 'Subclass of Error must implement errors method'
         # :nocov:
       end
     end
@@ -31,9 +31,7 @@ module JSONAPI
         super(error_object_overrides)
       end
 
-      def errors
-        @errors
-      end
+      attr_reader :errors
     end
 
     class InternalServerError < Error
@@ -46,15 +44,15 @@ module JSONAPI
 
       def errors
         if JSONAPI.configuration.include_backtraces_in_errors
-          meta = Hash.new
+          meta = {}
           meta[:exception] = exception.message
           meta[:backtrace] = exception.backtrace
         end
 
         if JSONAPI.configuration.include_application_backtraces_in_errors
-          meta ||= Hash.new
+          meta ||= {}
           meta[:exception] ||= exception.message
-          meta[:application_backtrace] = exception.backtrace.select{|line| line =~ /#{Rails.root}/}
+          meta[:application_backtrace] = exception.backtrace.grep(/#{Rails.root}/)
         end
 
         [create_error_object(code: JSONAPI::INTERNAL_SERVER_ERROR,
@@ -399,11 +397,11 @@ module JSONAPI
 
       def errors
         [create_error_object(code: JSONAPI::PARAM_NOT_ALLOWED,
-                            status: :bad_request,
-                            title: I18n.translate('jsonapi-resources.exceptions.parameter_not_allowed.title',
-                                                  default: 'Param not allowed'),
-                            detail: I18n.translate('jsonapi-resources.exceptions.parameters_not_allowed.detail',
-                                                   default: "#{param} is not allowed.", param: param))]
+                             status: :bad_request,
+                             title: I18n.translate('jsonapi-resources.exceptions.parameter_not_allowed.title',
+                                                   default: 'Param not allowed'),
+                             detail: I18n.translate('jsonapi-resources.exceptions.parameters_not_allowed.detail',
+                                                    default: "#{param} is not allowed.", param: param))]
       end
     end
 
@@ -468,7 +466,7 @@ module JSONAPI
                              status: :locked,
                              title: I18n.translate('jsonapi-resources.exceptions.record_locked.title',
                                                    default: 'Locked resource'),
-                             detail: "#{message}")]
+                             detail: message.to_s)]
       end
     end
 
@@ -507,6 +505,7 @@ module JSONAPI
 
       def metadata_for(attr_key, message)
         return if error_metadata.nil?
+
         error_metadata[attr_key] ? error_metadata[attr_key][message] : nil
       end
 
@@ -516,6 +515,7 @@ module JSONAPI
 
       def pointer(attr_or_relationship_name)
         return '/data' if general_error?(attr_or_relationship_name)
+
         formatted_attr_or_relationship_name = format_key(attr_or_relationship_name)
         if resource_relationships.include?(attr_or_relationship_name)
           "/data/relationships/#{formatted_attr_or_relationship_name}"

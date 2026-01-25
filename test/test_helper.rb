@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require 'logger'
 require 'simplecov'
 require 'database_cleaner'
@@ -24,13 +26,13 @@ if ENV['COVERAGE']
     enable_coverage :branch if respond_to?(:enable_coverage)
 
     formatter SimpleCov::Formatter::MultiFormatter.new([
-      SimpleCov::Formatter::HTMLFormatter,
-      SimpleCov::Formatter::SimpleFormatter
-    ])
+                                                         SimpleCov::Formatter::HTMLFormatter,
+                                                         SimpleCov::Formatter::SimpleFormatter
+                                                       ])
   end
 end
 
-ENV['DATABASE_URL'] ||= "sqlite3:test_db"
+ENV['DATABASE_URL'] ||= 'sqlite3:test_db'
 
 require 'active_record/railtie'
 
@@ -49,7 +51,7 @@ class TestApp < Rails::Application
   config.active_record.schema_format = :ruby
   config.active_support.test_order = :random
 
-  config.active_record.time_zone_aware_types = [:time, :datetime]
+  config.active_record.time_zone_aware_types = %i[time datetime]
   config.active_record.belongs_to_required_by_default = false
 end
 
@@ -59,14 +61,14 @@ require 'rails/test_help'
 require 'jsonapi-resources'
 require 'pry'
 
-require File.expand_path('../helpers/value_matchers', __FILE__)
-require File.expand_path('../helpers/assertions', __FILE__)
-require File.expand_path('../helpers/functional_helpers', __FILE__)
-require File.expand_path('../helpers/configuration_helpers', __FILE__)
+require File.expand_path('helpers/value_matchers', __dir__)
+require File.expand_path('helpers/assertions', __dir__)
+require File.expand_path('helpers/functional_helpers', __dir__)
+require File.expand_path('helpers/configuration_helpers', __dir__)
 
 Rails.env = 'test'
 
-I18n.load_path += Dir[File.expand_path("../../locales/*.yml", __FILE__)]
+I18n.load_path += Dir[File.expand_path('../locales/*.yml', __dir__)]
 I18n.enforce_available_locales = false
 
 JSONAPI.configure do |config|
@@ -99,7 +101,7 @@ end
 module ClearRawPostHeader
   def process(action, **args)
     @request.delete_header 'RAW_POST_DATA'
-    super action, **args
+    super
   end
 end
 
@@ -111,7 +113,7 @@ end
 # Otherwise it is run through `to_query` and empty arrays are dropped.
 module ActionController
   class TestRequest < ActionDispatch::TestRequest
-    def assign_parameters(routes, controller_path, action, parameters, generated_path, query_string_keys)
+    def assign_parameters(_routes, controller_path, action, parameters, generated_path, query_string_keys)
       non_path_parameters = {}
       path_parameters = {}
 
@@ -119,20 +121,18 @@ module ActionController
         if query_string_keys.include?(key)
           non_path_parameters[key] = value
         else
-          if value.is_a?(Array)
-            value = value.map(&:to_param)
-          else
-            value = value.to_param
-          end
+          value = if value.is_a?(Array)
+                    value.map(&:to_param)
+                  else
+                    value.to_param
+                  end
 
           path_parameters[key] = value
         end
       end
 
       if get?
-        if self.query_string.blank?
-          self.query_string = non_path_parameters.to_query
-        end
+        self.query_string = non_path_parameters.to_query if query_string.blank?
       else
         if ENCODER.should_multipart?(non_path_parameters)
           self.content_type = ENCODER.content_type
@@ -145,17 +145,17 @@ module ActionController
           # parser = ActionDispatch::Http::Parameters::DEFAULT_PARSERS[Mime::Type.lookup(fetch_header('CONTENT_TYPE'))]
 
           case content_mime_type.to_sym
-            when nil
-              raise "Unknown Content-Type: #{content_type}"
-            when :json, :api_json
-              data = ActiveSupport::JSON.encode(non_path_parameters)
-            when :xml
-              data = non_path_parameters.to_xml
-            when :url_encoded_form
-              data = non_path_parameters.to_query
-            else
-              @custom_param_parsers[content_mime_type] = ->(_) { non_path_parameters }
-              data = non_path_parameters.to_query
+          when nil
+            raise "Unknown Content-Type: #{content_type}"
+          when :json, :api_json
+            data = ActiveSupport::JSON.encode(non_path_parameters)
+          when :xml
+            data = non_path_parameters.to_xml
+          when :url_encoded_form
+            data = non_path_parameters.to_query
+          else
+            @custom_param_parsers[content_mime_type] = ->(_) { non_path_parameters }
+            data = non_path_parameters.to_query
           end
         end
 
@@ -163,7 +163,7 @@ module ActionController
         set_header 'rack.input', StringIO.new(data)
       end
 
-      fetch_header("PATH_INFO") do |k|
+      fetch_header('PATH_INFO') do |k|
         set_header k, generated_path
       end
       path_parameters[:controller] = controller_path
@@ -174,24 +174,25 @@ module ActionController
   end
 end
 
-def assert_query_count(expected, msg = nil, &block)
+def assert_query_count(expected, _msg = nil, &)
   @queries = []
-  callback = lambda {|_, _, _, _, payload|
+  callback = lambda { |_, _, _, _, payload|
     @queries.push payload[:sql]
   }
-  ActiveSupport::Notifications.subscribed(callback, 'sql.active_record', &block)
+  ActiveSupport::Notifications.subscribed(callback, 'sql.active_record', &)
 
   show_queries unless expected == @queries.size
-  assert expected == @queries.size, "Expected #{expected} queries, ran #{@queries.size} queries"
+
+  assert_equal expected, @queries.size, "Expected #{expected} queries, ran #{@queries.size} queries"
   @queries = nil
 end
 
-def track_queries(&block)
+def track_queries(&)
   @queries = []
-  callback = lambda {|_, _, _, _, payload|
+  callback = lambda { |_, _, _, _, payload|
     @queries.push payload[:sql]
   }
-  ActiveSupport::Notifications.subscribed(callback, 'sql.active_record', &block)
+  ActiveSupport::Notifications.subscribed(callback, 'sql.active_record', &)
 
   show_queries
   @queries = nil
@@ -204,16 +205,13 @@ def show_queries
 end
 
 # Initialize TestApp for Rails < 7.1 (for Rails 7.1+ it was already initialized before rails/test_help)
-unless Rails::VERSION::MAJOR >= 8 || (Rails::VERSION::MAJOR == 7 && Rails::VERSION::MINOR >= 1)
-  TestApp.initialize!
-end
+TestApp.initialize! unless Rails::VERSION::MAJOR >= 8 || (Rails::VERSION::MAJOR == 7 && Rails::VERSION::MINOR >= 1)
 
-require File.expand_path('../fixtures/active_record', __FILE__)
+require File.expand_path('fixtures/active_record', __dir__)
 
 module Pets
   module V1
     class CatsController < JSONAPI::ResourceController
-
     end
 
     class CatResource < JSONAPI::Resource
@@ -304,12 +302,11 @@ TestApp.routes.draw do
     namespace :v2 do
       jsonapi_resources :posts
 
-      jsonapi_resource :preferences, except: [:create, :destroy]
+      jsonapi_resource :preferences, except: %i[create destroy]
 
       jsonapi_resources :authors
       jsonapi_resources :books
       jsonapi_resources :book_comments
-      #
       jsonapi_resources :sections
       jsonapi_resources :comments
       jsonapi_resources :vehicles
@@ -326,7 +323,7 @@ TestApp.routes.draw do
 
       jsonapi_resources :posts, except: [:destroy] do
         jsonapi_link :author, except: [:destroy]
-        jsonapi_links :tags, only: [:show, :create]
+        jsonapi_links :tags, only: %i[show create]
       end
 
       jsonapi_resources :planets
@@ -336,6 +333,7 @@ TestApp.routes.draw do
     JSONAPI.configuration.route_format = :camelized_route
     namespace :v4 do
       jsonapi_resources :posts do
+        # block required for jsonapi_resources
       end
 
       jsonapi_resources :expense_entries do
@@ -344,6 +342,7 @@ TestApp.routes.draw do
       end
 
       jsonapi_resources :iso_currencies do
+        # block required for jsonapi_resources
       end
 
       jsonapi_resources :books
@@ -354,6 +353,7 @@ TestApp.routes.draw do
       jsonapi_resources :people
 
       jsonapi_resources :posts do
+        # block required for jsonapi_resources
       end
       jsonapi_resources :painters
       jsonapi_resources :paintings
@@ -365,9 +365,7 @@ TestApp.routes.draw do
       jsonapi_resources :tags
       jsonapi_resources :comments
 
-
       jsonapi_resources :employees
-
     end
     JSONAPI.configuration.route_format = :underscored_route
 
@@ -428,8 +426,8 @@ TestApp.routes.draw do
   jsonapi_resources :indicators, only: [:index]
   jsonapi_resources :robots, only: [:index]
 
-  mount MyEngine::Engine => "/boomshaka", as: :my_engine
-  mount ApiV2Engine::Engine => "/api_v2", as: :api_v2_engine
+  mount MyEngine::Engine => '/boomshaka', as: :my_engine
+  mount ApiV2Engine::Engine => '/api_v2', as: :api_v2_engine
 end
 
 MyEngine::Engine.routes.draw do
@@ -510,13 +508,19 @@ class ActionDispatch::IntegrationTest
   def assert_jsonapi_response(expected_status, msg = nil)
     assert_equal JSONAPI::MEDIA_TYPE, response.media_type
     if status != expected_status && status >= 400
-      pp json_response rescue nil
+      begin
+        pp json_response
+      rescue StandardError
+        nil
+      end
     end
+
     assert_equal expected_status, status, msg
   end
 
-  def assert_jsonapi_get(url, msg = "GET response must be 200")
+  def assert_jsonapi_get(url, msg = 'GET response must be 200')
     get url, headers: { 'Accept' => JSONAPI::MEDIA_TYPE }
+
     assert_jsonapi_response 200, msg
   end
 
@@ -531,26 +535,26 @@ class ActionDispatch::IntegrationTest
     cache = ActiveSupport::Cache::MemoryStore.new
 
     warmup = with_resource_caching(cache, cached_classes) do
-      assert_jsonapi_get url, "Cache warmup GET response must be 200"
+      assert_jsonapi_get url, 'Cache warmup GET response must be 200'
     end
 
     assert_equal(
       non_caching_response.pretty_inspect,
       json_response.pretty_inspect,
-      "Cache warmup response must match normal response"
+      'Cache warmup response must match normal response'
     )
 
     cached = with_resource_caching(cache, cached_classes) do
-      assert_jsonapi_get url, "Cached GET response must be 200"
+      assert_jsonapi_get url, 'Cached GET response must be 200'
     end
 
     assert_equal(
       non_caching_response.pretty_inspect,
       json_response.pretty_inspect,
-      "Cached response must match normal response"
+      'Cached response must match normal response'
     )
-    assert_equal 0, cached[:total][:misses], "Cached response must not cause any cache misses"
-    assert_equal warmup[:total][:misses], cached[:total][:hits], "Cached response must use cache"
+    assert_equal 0, cached[:total][:misses], 'Cached response must not cause any cache misses'
+    assert_equal warmup[:total][:misses], cached[:total][:hits], 'Cached response must use cache'
   end
 end
 
@@ -559,7 +563,7 @@ class ActionController::TestCase
     assert_nil JSONAPI.configuration.resource_cache
 
     normal_queries = []
-    normal_query_callback = lambda {|_, _, _, _, payload| normal_queries.push payload[:sql] }
+    normal_query_callback = ->(_, _, _, _, payload) { normal_queries.push payload[:sql] }
     ActiveSupport::Notifications.subscribed(normal_query_callback, 'sql.active_record') do
       get action, **args
     end
@@ -571,12 +575,12 @@ class ActionController::TestCase
     orig_request_headers = @request.headers.dup
 
     ar_resource_klass = nil
-    modes = {none: [], all: :all}
+    modes = { none: [], all: :all }
     if @controller.class.included_modules.include?(JSONAPI::ActsAsResourceController)
       ar_resource_klass = @controller.send(:resource_klass)
       if ar_resource_klass._model_class.respond_to?(:arel_table)
         modes[:root_only] = [ar_resource_klass]
-        modes[:all_but_root] = {except: [ar_resource_klass]}
+        modes[:all_but_root] = { except: [ar_resource_klass] }
       else
         ar_resource_klass = nil
       end
@@ -586,7 +590,7 @@ class ActionController::TestCase
       cache = ActiveSupport::Cache::MemoryStore.new
       cache_activity = {}
 
-      [:warmup, :lookup].each do |phase|
+      %i[warmup lookup].each do |phase|
         begin
           cache_queries = []
           cache_query_callback = lambda { |_, _, _, _, payload|
@@ -606,8 +610,13 @@ class ActionController::TestCase
         end
 
         if response.status != non_caching_status
-          pp json_response rescue nil
+          begin
+            pp json_response
+          rescue StandardError
+            nil
+          end
         end
+
         assert_equal(
           non_caching_status,
           response.status,
@@ -626,27 +635,28 @@ class ActionController::TestCase
         )
       end
 
-      if mode == :all
-        if [:index, :show, :show_related_resource, :show_related_resources].include?(action)
-          if ar_resource_klass && response.status == 200 && json_response["data"].try(:size).try(:>, 0)
-            assert_operator(
-              cache_activity[:warmup][:total][:misses],
-              :>,
-              0,
-              "Cache (mode: #{mode}) warmup response with non-empty data must cause cache misses"
-            )
-          end
-        end
+      next unless mode == :all
 
-        assert_equal 0, cache_activity[:lookup][:total][:misses],
-                     "Cache (mode: #{mode}) lookup response must not cause any cache misses"
+      if %i[index show show_related_resource
+            show_related_resources].include?(action) && ar_resource_klass && response.status == 200 && json_response['data'].try(:size).try(
+              :>, 0
+            )
         assert_operator(
-          cache_activity[:lookup][:total][:hits],
-          :>=,
           cache_activity[:warmup][:total][:misses],
-         "Cache (mode: #{mode}) lookup response must use cache entries created by warmup"
+          :>,
+          0,
+          "Cache (mode: #{mode}) warmup response with non-empty data must cause cache misses"
         )
       end
+
+      assert_equal 0, cache_activity[:lookup][:total][:misses],
+                   "Cache (mode: #{mode}) lookup response must not cause any cache misses"
+      assert_operator(
+        cache_activity[:lookup][:total][:hits],
+        :>=,
+        cache_activity[:warmup][:total][:misses],
+        "Cache (mode: #{mode}) lookup response must use cache entries created by warmup"
+      )
     end
 
     @queries = orig_queries
@@ -658,11 +668,11 @@ class ActionController::TestCase
     return nil if response.body.to_s.strip.empty?
 
     r = json_response.dup
-    (r["errors"] || []).each do |err|
-      err["meta"].delete("backtrace") if err.has_key?("meta")
-      err["meta"].delete("application_backtrace") if err.has_key?("meta")
+    (r['errors'] || []).each do |err|
+      err['meta'].delete('backtrace') if err.key?('meta')
+      err['meta'].delete('application_backtrace') if err.key?('meta')
     end
-    return r
+    r
   end
 end
 
@@ -712,7 +722,7 @@ end
 class TitleValueFormatter < JSONAPI::ValueFormatter
   class << self
     def format(raw_value)
-      super(raw_value).titlecase
+      super.titlecase
     end
 
     def unformat(value)
@@ -725,10 +735,7 @@ class OptionalRouteFormatter < JSONAPI::RouteFormatter
   class << self
     def format(route)
       return if route == 'v1'
-      super
-    end
 
-    def unformat(formatted_route)
       super
     end
   end

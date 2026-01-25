@@ -2,7 +2,7 @@
 
 module JSONAPI
   class Processor
-    attr_reader :resource_klass, :operation_type, :params, :context, :result, :result_options
+    attr_reader :resource_klass, :operation_type, :params, :context, :result
 
     def initialize(resource_klass, operation_type, params)
       @resource_klass = resource_klass
@@ -43,18 +43,19 @@ module JSONAPI
       resource_set.populate!(serializer, context, options)
 
       page_options = result_options
-      if (top_level_meta_include_record_count || (paginator && paginator.requires_record_count))
+      if top_level_meta_include_record_count || paginator&.requires_record_count
         page_options[:record_count] = resource_klass.count(verified_filters,
                                                            context: context,
                                                            include_directives: include_directives)
       end
 
-      if (top_level_meta_include_page_count && paginator && page_options[:record_count])
+      if top_level_meta_include_page_count && paginator && page_options[:record_count]
         page_options[:page_count] = paginator ? paginator.calculate_page_count(page_options[:record_count]) : 1
       end
 
       if JSONAPI.configuration.top_level_links_include_pagination && paginator
-        page_options[:pagination_params] = paginator.links_page_params(page_options.merge(fetched_resources: resource_set))
+        page_options[:pagination_params] =
+          paginator.links_page_params(page_options.merge(fetched_resources: resource_set))
       end
 
       JSONAPI::ResourcesSetOperationResult.new(:ok, resource_set, page_options)
@@ -77,7 +78,8 @@ module JSONAPI
 
       resource_set = find_resource_set(include_directives, options)
 
-      fail JSONAPI::Exceptions::RecordNotFound.new(id) if resource_set.resource_klasses.empty?
+      raise JSONAPI::Exceptions::RecordNotFound, id if resource_set.resource_klasses.empty?
+
       resource_set.populate!(serializer, context, options)
 
       JSONAPI::ResourceSetOperationResult.new(:ok, resource_set, result_options)
@@ -174,17 +176,18 @@ module JSONAPI
       resource_set.populate!(serializer, context, options)
 
       opts = result_options
-      if ((top_level_meta_include_record_count) ||
-          (paginator && paginator.requires_record_count) ||
-          (top_level_meta_include_page_count))
+      if top_level_meta_include_record_count ||
+         paginator&.requires_record_count ||
+         top_level_meta_include_page_count
 
         opts[:record_count] = source_resource.class.count_related(
           source_resource,
           relationship_type,
-          options)
+          options
+        )
       end
 
-      if (paginator && top_level_meta_include_page_count && opts[:record_count])
+      if paginator && top_level_meta_include_page_count && opts[:record_count]
         opts[:page_count] = paginator.calculate_page_count(opts[:record_count])
       end
 

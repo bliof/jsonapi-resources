@@ -2,8 +2,7 @@
 
 module JSONAPI
   class Paginator
-    def initialize(_params)
-    end
+    def initialize(_params); end
 
     def apply(_relation, _order_options)
       # relation
@@ -31,7 +30,7 @@ module JSONAPI
 
       def paginator_for(paginator)
         paginator_class_name = "#{paginator.to_s.camelize}Paginator"
-        paginator_class_name.safe_constantize if paginator_class_name
+        paginator_class_name&.safe_constantize
       end
     end
   end
@@ -67,10 +66,10 @@ class OffsetPaginator < JSONAPI::Paginator
       'limit' => @limit
     }
 
-    if @offset > 0
+    if @offset.positive?
       previous_offset = @offset - @limit
 
-      previous_offset = 0 if previous_offset < 0
+      previous_offset = 0 if previous_offset.negative?
 
       links_page_params['prev'] = {
         'offset' => previous_offset,
@@ -90,7 +89,7 @@ class OffsetPaginator < JSONAPI::Paginator
     if record_count
       last_offset = record_count - @limit
 
-      last_offset = 0 if last_offset < 0
+      last_offset = 0 if last_offset.negative?
 
       links_page_params['last'] = {
         'offset' => last_offset,
@@ -113,23 +112,23 @@ class OffsetPaginator < JSONAPI::Paginator
       @offset = validparams[:offset] ? validparams[:offset].to_i : 0
       @limit = validparams[:limit] ? validparams[:limit].to_i : JSONAPI.configuration.default_page_size
     else
-      fail JSONAPI::Exceptions::InvalidPageObject.new
+      raise JSONAPI::Exceptions::InvalidPageObject
     end
   rescue ActionController::UnpermittedParameters => e
-    raise JSONAPI::Exceptions::PageParametersNotAllowed.new(e.params)
+    raise JSONAPI::Exceptions::PageParametersNotAllowed, e.params
   end
 
   def verify_pagination_params
     if @limit < 1
-      fail JSONAPI::Exceptions::InvalidPageValue.new(:limit, @limit)
+      raise JSONAPI::Exceptions::InvalidPageValue.new(:limit, @limit)
     elsif @limit > JSONAPI.configuration.maximum_page_size
-      fail JSONAPI::Exceptions::InvalidPageValue.new(:limit, @limit,
-                                                     detail: "Limit exceeds maximum page size of #{JSONAPI.configuration.maximum_page_size}.")
+      raise JSONAPI::Exceptions::InvalidPageValue.new(:limit, @limit,
+                                                      detail: "Limit exceeds maximum page size of #{JSONAPI.configuration.maximum_page_size}.")
     end
 
-    if @offset < 0
-      fail JSONAPI::Exceptions::InvalidPageValue.new(:offset, @offset)
-    end
+    return unless @offset.negative?
+
+    raise JSONAPI::Exceptions::InvalidPageValue.new(:offset, @offset)
   end
 end
 
@@ -186,7 +185,7 @@ class PagedPaginator < JSONAPI::Paginator
 
     if record_count
       links_page_params['last'] = {
-        'number' => page_count == 0 ? 1 : page_count,
+        'number' => page_count.zero? ? 1 : page_count,
         'size' => @size
       }
     end
@@ -210,19 +209,19 @@ class PagedPaginator < JSONAPI::Paginator
       @number = params.to_i
     end
   rescue ActionController::UnpermittedParameters => e
-    raise JSONAPI::Exceptions::PageParametersNotAllowed.new(e.params)
+    raise JSONAPI::Exceptions::PageParametersNotAllowed, e.params
   end
 
   def verify_pagination_params
     if @size < 1
-      fail JSONAPI::Exceptions::InvalidPageValue.new(:size, @size)
+      raise JSONAPI::Exceptions::InvalidPageValue.new(:size, @size)
     elsif @size > JSONAPI.configuration.maximum_page_size
-      fail JSONAPI::Exceptions::InvalidPageValue.new(:size, @size,
-                                                     detail: "size exceeds maximum page size of #{JSONAPI.configuration.maximum_page_size}.")
+      raise JSONAPI::Exceptions::InvalidPageValue.new(:size, @size,
+                                                      detail: "size exceeds maximum page size of #{JSONAPI.configuration.maximum_page_size}.")
     end
 
-    if @number < 1
-      fail JSONAPI::Exceptions::InvalidPageValue.new(:number, @number)
-    end
+    return unless @number < 1
+
+    raise JSONAPI::Exceptions::InvalidPageValue.new(:number, @number)
   end
 end

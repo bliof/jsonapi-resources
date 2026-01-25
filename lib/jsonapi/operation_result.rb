@@ -2,11 +2,7 @@
 
 module JSONAPI
   class OperationResult
-    attr_accessor :code
-    attr_accessor :meta
-    attr_accessor :links
-    attr_accessor :options
-    attr_accessor :warnings
+    attr_accessor :code, :meta, :links, :options, :warnings
 
     def initialize(code, options = {})
       @code = Rack::Utils.status_code(code)
@@ -16,7 +12,7 @@ module JSONAPI
       @warnings = options.fetch(:warnings, {})
     end
 
-    def to_hash(serializer = nil)
+    def to_hash(_serializer = nil)
       {}
     end
   end
@@ -29,13 +25,9 @@ module JSONAPI
       super(code, options)
     end
 
-    def to_hash(serializer = nil)
+    def to_hash(_serializer = nil)
       {
-          errors: errors.collect do |error|
-            # :nocov:
-            error.to_hash
-            # :nocov:
-          end
+        errors: errors.collect(&:to_hash)
       }
     end
   end
