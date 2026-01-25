@@ -17,11 +17,11 @@ Gem::Specification.new do |spec|
   spec.files         = Dir.glob('{bin,lib}/**/*') + %w[LICENSE.txt README.md]
   spec.executables   = spec.files.grep(%r{^bin/}) { |f| File.basename(f) }
   spec.require_paths = ['lib']
-  spec.required_ruby_version = '>= 3.4'
+  spec.required_ruby_version = '>= 3.2'
 
-  spec.add_dependency 'activerecord', '>= 8.0'
+  spec.add_dependency 'activerecord', '>= 7.1'
   spec.add_dependency 'concurrent-ruby'
   spec.add_dependency 'csv'
-  spec.add_dependency 'railties', '>= 8.0'
+  spec.add_dependency 'railties', '>= 7.1'
   spec.metadata['rubygems_mfa_required'] = 'true'
 end

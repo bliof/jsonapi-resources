@@ -105,8 +105,10 @@ module ClearRawPostHeader
   end
 end
 
-class ActionController::TestCase
-  prepend ClearRawPostHeader
+module ActionController
+  class TestCase
+    prepend ClearRawPostHeader
+  end
 end
 
 # Patch to allow :api_json mime type to be treated as JSON
@@ -463,216 +465,224 @@ end
 # Ensure backward compatibility with Minitest 4
 Minitest::Test = MiniTest::Unit::TestCase unless defined?(Minitest::Test)
 
-class Minitest::Test
-  include Helpers::Assertions
-  include Helpers::ValueMatchers
-  include Helpers::FunctionalHelpers
-  include Helpers::ConfigurationHelpers
-  include ActiveRecord::TestFixtures
+module Minitest
+  class Test
+    include Helpers::Assertions
+    include Helpers::ValueMatchers
+    include Helpers::FunctionalHelpers
+    include Helpers::ConfigurationHelpers
+    include ActiveRecord::TestFixtures
 
-  def run_in_transaction?
-    true
-  end
+    def run_in_transaction?
+      true
+    end
 
-  # Rails 7.2+ changed fixture_path= to fixture_paths=
-  if respond_to?(:fixture_paths=)
-    self.fixture_paths = ["#{Rails.root}/fixtures"]
-  else
-    self.fixture_path = "#{Rails.root}/fixtures"
-  end
-  fixtures :all
-end
-
-class ActiveSupport::TestCase
-  # Rails 7.2+ changed fixture_path= to fixture_paths=
-  if respond_to?(:fixture_paths=)
-    self.fixture_paths = ["#{Rails.root}/fixtures"]
-  else
-    self.fixture_path = "#{Rails.root}/fixtures"
-  end
-  fixtures :all
-  setup do
-    @routes = TestApp.routes
+    # Rails 7.2+ changed fixture_path= to fixture_paths=
+    if respond_to?(:fixture_paths=)
+      self.fixture_paths = ["#{Rails.root}/fixtures"]
+    else
+      self.fixture_path = "#{Rails.root}/fixtures"
+    end
+    fixtures :all
   end
 end
 
-class ActionDispatch::IntegrationTest
-  # Rails 7.2+ changed fixture_path= to fixture_paths=
-  if respond_to?(:fixture_paths=)
-    self.fixture_paths = ["#{Rails.root}/fixtures"]
-  else
-    self.fixture_path = "#{Rails.root}/fixtures"
-  end
-  fixtures :all
-
-  def assert_jsonapi_response(expected_status, msg = nil)
-    assert_equal JSONAPI::MEDIA_TYPE, response.media_type
-    if status != expected_status && status >= 400
-      begin
-        pp json_response
-      rescue StandardError
-        nil
-      end
+module ActiveSupport
+  class TestCase
+    # Rails 7.2+ changed fixture_path= to fixture_paths=
+    if respond_to?(:fixture_paths=)
+      self.fixture_paths = ["#{Rails.root}/fixtures"]
+    else
+      self.fixture_path = "#{Rails.root}/fixtures"
     end
-
-    assert_equal expected_status, status, msg
-  end
-
-  def assert_jsonapi_get(url, msg = 'GET response must be 200')
-    get url, headers: { 'Accept' => JSONAPI::MEDIA_TYPE }
-
-    assert_jsonapi_response 200, msg
-  end
-
-  # Perform a GET request, make sure it returns 200, then try it again with caching enabled
-  # to make sure that doesn't affect the output.
-  def assert_cacheable_jsonapi_get(url, cached_classes = :all)
-    assert_nil JSONAPI.configuration.resource_cache
-
-    assert_jsonapi_get url
-    non_caching_response = json_response.dup
-
-    cache = ActiveSupport::Cache::MemoryStore.new
-
-    warmup = with_resource_caching(cache, cached_classes) do
-      assert_jsonapi_get url, 'Cache warmup GET response must be 200'
+    fixtures :all
+    setup do
+      @routes = TestApp.routes
     end
-
-    assert_equal(
-      non_caching_response.pretty_inspect,
-      json_response.pretty_inspect,
-      'Cache warmup response must match normal response'
-    )
-
-    cached = with_resource_caching(cache, cached_classes) do
-      assert_jsonapi_get url, 'Cached GET response must be 200'
-    end
-
-    assert_equal(
-      non_caching_response.pretty_inspect,
-      json_response.pretty_inspect,
-      'Cached response must match normal response'
-    )
-    assert_equal 0, cached[:total][:misses], 'Cached response must not cause any cache misses'
-    assert_equal warmup[:total][:misses], cached[:total][:hits], 'Cached response must use cache'
   end
 end
 
-class ActionController::TestCase
-  def assert_cacheable_get(action, **args)
-    assert_nil JSONAPI.configuration.resource_cache
-
-    normal_queries = []
-    normal_query_callback = ->(_, _, _, _, payload) { normal_queries.push payload[:sql] }
-    ActiveSupport::Notifications.subscribed(normal_query_callback, 'sql.active_record') do
-      get action, **args
+module ActionDispatch
+  class IntegrationTest
+    # Rails 7.2+ changed fixture_path= to fixture_paths=
+    if respond_to?(:fixture_paths=)
+      self.fixture_paths = ["#{Rails.root}/fixtures"]
+    else
+      self.fixture_path = "#{Rails.root}/fixtures"
     end
-    non_caching_response = json_response_sans_all_backtraces
-    non_caching_status = response.status
+    fixtures :all
 
-    # Don't let all the cache-testing requests mess with assert_query_count
-    orig_queries = @queries.try(:dup)
-    orig_request_headers = @request.headers.dup
-
-    ar_resource_klass = nil
-    modes = { none: [], all: :all }
-    if @controller.class.included_modules.include?(JSONAPI::ActsAsResourceController)
-      ar_resource_klass = @controller.send(:resource_klass)
-      if ar_resource_klass._model_class.respond_to?(:arel_table)
-        modes[:root_only] = [ar_resource_klass]
-        modes[:all_but_root] = { except: [ar_resource_klass] }
-      else
-        ar_resource_klass = nil
-      end
-    end
-
-    modes.each do |mode, cached_resources|
-      cache = ActiveSupport::Cache::MemoryStore.new
-      cache_activity = {}
-
-      %i[warmup lookup].each do |phase|
+    def assert_jsonapi_response(expected_status, msg = nil)
+      assert_equal JSONAPI::MEDIA_TYPE, response.media_type
+      if status != expected_status && status >= 400
         begin
-          cache_queries = []
-          cache_query_callback = lambda { |_, _, _, _, payload|
-            cache_queries.push payload[:sql]
-          }
-          cache_activity[phase] = with_resource_caching(cache, cached_resources) do
-            ActiveSupport::Notifications.subscribed(cache_query_callback, 'sql.active_record') do
-              @controller = nil
-              setup_controller_request_and_response
-              @request.headers.merge!(orig_request_headers.dup)
-              get action, **args
+          pp json_response
+        rescue StandardError
+          nil
+        end
+      end
+
+      assert_equal expected_status, status, msg
+    end
+
+    def assert_jsonapi_get(url, msg = 'GET response must be 200')
+      get url, headers: { 'Accept' => JSONAPI::MEDIA_TYPE }
+
+      assert_jsonapi_response 200, msg
+    end
+
+    # Perform a GET request, make sure it returns 200, then try it again with caching enabled
+    # to make sure that doesn't affect the output.
+    def assert_cacheable_jsonapi_get(url, cached_classes = :all)
+      assert_nil JSONAPI.configuration.resource_cache
+
+      assert_jsonapi_get url
+      non_caching_response = json_response.dup
+
+      cache = ActiveSupport::Cache::MemoryStore.new
+
+      warmup = with_resource_caching(cache, cached_classes) do
+        assert_jsonapi_get url, 'Cache warmup GET response must be 200'
+      end
+
+      assert_equal(
+        non_caching_response.pretty_inspect,
+        json_response.pretty_inspect,
+        'Cache warmup response must match normal response'
+      )
+
+      cached = with_resource_caching(cache, cached_classes) do
+        assert_jsonapi_get url, 'Cached GET response must be 200'
+      end
+
+      assert_equal(
+        non_caching_response.pretty_inspect,
+        json_response.pretty_inspect,
+        'Cached response must match normal response'
+      )
+      assert_equal 0, cached[:total][:misses], 'Cached response must not cause any cache misses'
+      assert_equal warmup[:total][:misses], cached[:total][:hits], 'Cached response must use cache'
+    end
+  end
+end
+
+module ActionController
+  class TestCase
+    def assert_cacheable_get(action, **args)
+      assert_nil JSONAPI.configuration.resource_cache
+
+      normal_queries = []
+      normal_query_callback = ->(_, _, _, _, payload) { normal_queries.push payload[:sql] }
+      ActiveSupport::Notifications.subscribed(normal_query_callback, 'sql.active_record') do
+        get action, **args
+      end
+      non_caching_response = json_response_sans_all_backtraces
+      non_caching_status = response.status
+
+      # Don't let all the cache-testing requests mess with assert_query_count
+      orig_queries = @queries.try(:dup)
+      orig_request_headers = @request.headers.dup
+
+      ar_resource_klass = nil
+      modes = { none: [], all: :all }
+      if @controller.class.included_modules.include?(JSONAPI::ActsAsResourceController)
+        ar_resource_klass = @controller.send(:resource_klass)
+        if ar_resource_klass._model_class.respond_to?(:arel_table)
+          modes[:root_only] = [ar_resource_klass]
+          modes[:all_but_root] = { except: [ar_resource_klass] }
+        else
+          ar_resource_klass = nil
+        end
+      end
+
+      modes.each do |mode, cached_resources|
+        cache = ActiveSupport::Cache::MemoryStore.new
+        cache_activity = {}
+
+        %i[warmup lookup].each do |phase|
+          begin
+            cache_queries = []
+            cache_query_callback = lambda { |_, _, _, _, payload|
+              cache_queries.push payload[:sql]
+            }
+            cache_activity[phase] = with_resource_caching(cache, cached_resources) do
+              ActiveSupport::Notifications.subscribed(cache_query_callback, 'sql.active_record') do
+                @controller = nil
+                setup_controller_request_and_response
+                @request.headers.merge!(orig_request_headers.dup)
+                get action, **args
+              end
+            end
+          rescue Exception
+            puts "Exception raised during cache (mode: #{mode}) #{phase}"
+            raise
+          end
+
+          if response.status != non_caching_status
+            begin
+              pp json_response
+            rescue StandardError
+              nil
             end
           end
-        rescue Exception
-          puts "Exception raised during cache (mode: #{mode}) #{phase}"
-          raise
+
+          assert_equal(
+            non_caching_status,
+            response.status,
+            "Cache (mode: #{mode}) #{phase} response status must match normal response"
+          )
+          assert_equal(
+            non_caching_response.pretty_inspect,
+            json_response_sans_all_backtraces.pretty_inspect,
+            "Cache (mode: #{mode}) #{phase} response body must match normal response"
+          )
+          assert_operator(
+            cache_queries.size,
+            :<=,
+            normal_queries.size,
+            "Cache (mode: #{mode}) #{phase} action made too many queries:\n#{cache_queries.pretty_inspect}"
+          )
         end
 
-        if response.status != non_caching_status
-          begin
-            pp json_response
-          rescue StandardError
-            nil
-          end
+        next unless mode == :all
+
+        if %i[index show show_related_resource
+              show_related_resources].include?(action) && ar_resource_klass && response.status == 200 && json_response['data'].try(:size).try(
+                :>, 0
+              )
+          assert_operator(
+            cache_activity[:warmup][:total][:misses],
+            :>,
+            0,
+            "Cache (mode: #{mode}) warmup response with non-empty data must cause cache misses"
+          )
         end
 
-        assert_equal(
-          non_caching_status,
-          response.status,
-          "Cache (mode: #{mode}) #{phase} response status must match normal response"
-        )
-        assert_equal(
-          non_caching_response.pretty_inspect,
-          json_response_sans_all_backtraces.pretty_inspect,
-          "Cache (mode: #{mode}) #{phase} response body must match normal response"
-        )
+        assert_equal 0, cache_activity[:lookup][:total][:misses],
+                     "Cache (mode: #{mode}) lookup response must not cause any cache misses"
         assert_operator(
-          cache_queries.size,
-          :<=,
-          normal_queries.size,
-          "Cache (mode: #{mode}) #{phase} action made too many queries:\n#{cache_queries.pretty_inspect}"
-        )
-      end
-
-      next unless mode == :all
-
-      if %i[index show show_related_resource
-            show_related_resources].include?(action) && ar_resource_klass && response.status == 200 && json_response['data'].try(:size).try(
-              :>, 0
-            )
-        assert_operator(
+          cache_activity[:lookup][:total][:hits],
+          :>=,
           cache_activity[:warmup][:total][:misses],
-          :>,
-          0,
-          "Cache (mode: #{mode}) warmup response with non-empty data must cause cache misses"
+          "Cache (mode: #{mode}) lookup response must use cache entries created by warmup"
         )
       end
 
-      assert_equal 0, cache_activity[:lookup][:total][:misses],
-                   "Cache (mode: #{mode}) lookup response must not cause any cache misses"
-      assert_operator(
-        cache_activity[:lookup][:total][:hits],
-        :>=,
-        cache_activity[:warmup][:total][:misses],
-        "Cache (mode: #{mode}) lookup response must use cache entries created by warmup"
-      )
+      @queries = orig_queries
     end
 
-    @queries = orig_queries
-  end
+    private
 
-  private
+    def json_response_sans_all_backtraces
+      return nil if response.body.to_s.strip.empty?
 
-  def json_response_sans_all_backtraces
-    return nil if response.body.to_s.strip.empty?
-
-    r = json_response.dup
-    (r['errors'] || []).each do |err|
-      err['meta'].delete('backtrace') if err.key?('meta')
-      err['meta'].delete('application_backtrace') if err.key?('meta')
+      r = json_response.dup
+      (r['errors'] || []).each do |err|
+        err['meta'].delete('backtrace') if err.key?('meta')
+        err['meta'].delete('application_backtrace') if err.key?('meta')
+      end
+      r
     end
-    r
   end
 end
 
