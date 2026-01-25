@@ -14,8 +14,10 @@ module JSONAPI
       end
     end
 
-    Write = Struct.new(:resource_klass, :resource, :serializer, :serializer_config_key, :context, :context_key,
-                       :relationship_data) do
+    Write = Struct.new(
+      :resource_klass, :resource, :serializer,
+      :serializer_config_key, :context, :context_key, :relationship_data
+    ) do
       def to_key_value
         (id, cache_key) = resource.cache_id
 
@@ -77,20 +79,16 @@ module JSONAPI
 
       keys = lookups.map(&:keys).flatten(1)
 
-      hits = JSONAPI.configuration.resource_cache.read_multi(*keys).reject { |_, v| v.nil? }
+      hits = JSONAPI.configuration.resource_cache.read_multi(*keys).compact
 
-      keys.inject({}) do |hash, key|
-        (type, id, _, _) = key
+      keys.each_with_object({}) do |key, hash|
+        type = key[0]
+        id = key[1]
         resource_klass = type_to_klass[type]
         hash[resource_klass] ||= {}
 
-        hash[resource_klass][id] = if hits.key?(key)
-          from_cache_value(resource_klass, context, hits[key])
-        else
-          nil
-                                   end
-
-        hash
+        hash[resource_klass][id] =
+          (from_cache_value(resource_klass, context, hits[key]) if hits.key?(key))
       end
     end
 
@@ -98,7 +96,7 @@ module JSONAPI
     def self.write(writes)
       key_values = writes.map(&:to_key_value)
 
-      to_write = key_values.to_h { |k, v| [k, v.to_cache_value] }
+      to_write = key_values.to_h { |k, v| [k, v.to_cache_value] } # rubocop:disable Style/HashTransformValues
 
       if JSONAPI.configuration.resource_cache.respond_to? :write_multi
         JSONAPI.configuration.resource_cache.write_multi(to_write)

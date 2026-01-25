@@ -1266,7 +1266,7 @@ end))
 
   def self.creatable_fields(context)
     super + [
-      :id,
+      :id
     ]
   end
 

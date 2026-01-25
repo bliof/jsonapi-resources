@@ -6,8 +6,8 @@ require 'concurrent'
 
 module JSONAPI
   class Configuration
-    attr_accessor :raise_if_parameters_not_allowed, :warn_on_route_setup_issues, :warn_on_missing_routes, :warn_on_performance_issues, :default_allow_include_to_one, :default_allow_include_to_many, :allow_sort, :allow_filter, :default_paginator, :default_page_size, :maximum_page_size, :use_text_errors, :top_level_links_include_pagination, :top_level_meta_include_record_count, :top_level_meta_record_count_key, :top_level_meta_include_page_count, :top_level_meta_page_count_key, :include_backtraces_in_errors, :include_application_backtraces_in_errors, :exception_class_allowlist, :allow_all_exceptions, :always_include_to_one_linkage_data, :always_include_to_many_linkage_data, :resource_cache, :default_caching, :default_resource_cache_field, :resource_cache_digest_function, :resource_cache_usage_report_function, :default_exclude_links, :use_related_resource_records_for_joins
-    attr_reader :json_key_format, :resource_key_type, :route_format, :default_processor_klass_name, :cache_formatters
+    attr_accessor :raise_if_parameters_not_allowed, :warn_on_route_setup_issues, :warn_on_missing_routes, :warn_on_performance_issues, :default_allow_include_to_one, :default_allow_include_to_many, :allow_sort, :allow_filter, :default_paginator, :default_page_size, :maximum_page_size, :use_text_errors, :top_level_links_include_pagination, :top_level_meta_include_record_count, :top_level_meta_record_count_key, :top_level_meta_include_page_count, :top_level_meta_page_count_key, :include_backtraces_in_errors, :include_application_backtraces_in_errors, :exception_class_allowlist, :allow_all_exceptions, :always_include_to_one_linkage_data, :always_include_to_many_linkage_data, :resource_cache, :default_caching, :default_resource_cache_field, :resource_cache_digest_function, :resource_cache_usage_report_function, :default_exclude_links, :use_related_resource_records_for_joins, :resource_key_type
+    attr_reader :json_key_format, :route_format, :default_processor_klass_name, :cache_formatters
 
     def initialize
       # :underscored_key, :camelized_key, :dasherized_key, or custom
@@ -139,7 +139,6 @@ module JSONAPI
       formatter
     end
 
-    attr_writer :resource_key_type
 
     def route_formatter
       if cache_formatters

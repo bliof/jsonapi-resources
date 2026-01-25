@@ -61,7 +61,7 @@ module JSONAPI
     def self.polymorphic_types(name)
       @poly_hash ||= {}.tap do |hash|
         ObjectSpace.each_object do |klass|
-          next unless Module === klass
+          next unless Module === klass # rubocop:disable Style/CaseEquality
 
           next unless klass < ActiveRecord::Base
           klass.reflect_on_all_associations(:has_many).select { |r| r.options[:as] }.each do |reflection|

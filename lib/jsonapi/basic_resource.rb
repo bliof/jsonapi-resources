@@ -96,13 +96,13 @@ module JSONAPI
         @_relationships = {}
 
         return unless original_relationships.is_a?(Hash)
-          original_relationships.each_value do |relationship|
-            options = relationship.options.dup
-            options[:parent_resource] = self
-            options[:inverse_relationship] = relationship.inverse_relationship
-            _add_relationship(relationship.class, relationship.name, options)
-          end
-        
+
+        original_relationships.each_value do |relationship|
+          options = relationship.options.dup
+          options[:parent_resource] = self
+          options[:inverse_relationship] = relationship.inverse_relationship
+          _add_relationship(relationship.class, relationship.name, options)
+        end
       end
 
       def resource_klass_for(type)
@@ -128,11 +128,7 @@ module JSONAPI
 
       def resource_type_for(model)
         model_name = model.class.to_s.underscore
-        if _model_hints[model_name]
-          _model_hints[model_name]
-        else
-          model_name.rpartition('/').last
-        end
+        _model_hints[model_name] || model_name.rpartition('/').last
       end
 
       attr_accessor :_attributes, :_relationships, :_type, :_model_hints, :_routed, :_warned_missing_route
@@ -165,13 +161,15 @@ module JSONAPI
 
         @_attributes ||= {}
         @_attributes[attr] = options
-        define_method attr do
-          @model.public_send(options[:delegate] ? options[:delegate].to_sym : attr)
-        end unless method_defined?(attr)
+        unless method_defined?(attr)
+          define_method attr do
+            @model.public_send(options[:delegate] ? options[:delegate].to_sym : attr)
+          end
+        end
 
         return unless options.fetch(:sortable, true) && !_has_sort?(attr)
-          sort attr
-        
+
+        sort attr
       end
 
       def attribute_to_model_field(attribute)
@@ -243,7 +241,9 @@ module JSONAPI
       end
 
       def filters(*attrs)
-        @_allowed_filters.merge!(attrs.inject({}) { |h, attr| h[attr] = {}; h })
+        @_allowed_filters.merge!(attrs.each_with_object({}) do |attr, h|
+          h[attr] = {}
+        end)
       end
 
       def filter(attr, *args)
@@ -256,7 +256,9 @@ module JSONAPI
 
       def sorts(*args)
         options = args.extract_options!
-        _allowed_sort.merge!(args.inject({}) { |h, sorting| h[sorting.to_sym] = options.dup; h })
+        _allowed_sort.merge!(args.each_with_object({}) do |sorting, h|
+          h[sorting.to_sym] = options.dup
+        end)
       end
 
       def primary_key(key)
@@ -321,8 +323,8 @@ module JSONAPI
           [filter, values]
         elsif is_filter_relationship?(filter)
           verify_relationship_filter(filter, filter_values, context)
-          else
-            verify_custom_filter(filter, filter_values, context)
+        else
+          verify_custom_filter(filter, filter_values, context)
         end
       end
 
@@ -368,20 +370,18 @@ module JSONAPI
         when :string
           return if key.nil?
           raise JSONAPI::Exceptions::InvalidFieldValue.new(:id, key) if key.to_s.include?(',')
-            
-          
-            key
-          
+
+          key
+
         when :uuid
           return if key.nil?
 
           unless key.to_s.match(/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/)
-  raise JSONAPI::Exceptions::InvalidFieldValue.new(:id, key)
-end
-            key
-          
-            
-          
+            raise JSONAPI::Exceptions::InvalidFieldValue.new(:id, key)
+          end
+
+          key
+
         else
           key_type.call(key, context)
         end
@@ -437,10 +437,10 @@ end
       end
 
       def _polymorphic_name
-        if !_polymorphic
-          ''
-        else
+        if _polymorphic
           @_polymorphic_name ||= _model_name.to_s.underscore
+        else
+          ''
         end
       end
 
@@ -489,9 +489,10 @@ end
       def _polymorphic_types
         @poly_hash ||= {}.tap do |hash|
           ObjectSpace.each_object do |klass|
-            next unless Module === klass
+            next unless Module === klass # rubocop:disable Style/CaseEquality
 
             next unless klass < ActiveRecord::Base
+
             klass.reflect_on_all_associations(:has_many).select { |r| r.options[:as] }.each do |reflection|
               (hash[reflection.options[:as]] ||= []) << klass.name.underscore
             end
@@ -613,7 +614,7 @@ end
         if name == 'JSONAPI::Resource'
           ''
         else
-          name =~ /::[^:]+\Z/ ? "#{$`.freeze.gsub('::', '/')}/".underscore : ''
+          name =~ /::[^:]+\Z/ ? "#{::Regexp.last_match.pre_match.freeze.gsub('::', '/')}/".underscore : ''
         end
       end
 
@@ -676,33 +677,33 @@ end
 
       def check_reserved_resource_name(type, name)
         return unless %i[ids types hrefs links].include?(type)
-          warn "[NAME COLLISION] `#{name}` is a reserved resource name."
-          nil
-        
+
+        warn "[NAME COLLISION] `#{name}` is a reserved resource name."
+        nil
       end
 
       def check_reserved_attribute_name(name)
         return unless %i[type _cache_field cache_field].include?(name.to_sym)
-          warn "[NAME COLLISION] `#{name}` is a reserved key in #{_resource_name_from_type(_type)}."
-        
+
+        warn "[NAME COLLISION] `#{name}` is a reserved key in #{_resource_name_from_type(_type)}."
       end
 
       def check_reserved_relationship_name(name)
         return unless %i[id ids type types].include?(name.to_sym)
-          warn "[NAME COLLISION] `#{name}` is a reserved relationship name in #{_resource_name_from_type(_type)}."
-        
+
+        warn "[NAME COLLISION] `#{name}` is a reserved relationship name in #{_resource_name_from_type(_type)}."
       end
 
       def check_duplicate_relationship_name(name)
         return unless _relationships.include?(name.to_sym)
-          warn "[DUPLICATE RELATIONSHIP] `#{name}` has already been defined in #{_resource_name_from_type(_type)}."
-        
+
+        warn "[DUPLICATE RELATIONSHIP] `#{name}` has already been defined in #{_resource_name_from_type(_type)}."
       end
 
       def check_duplicate_attribute_name(name)
         return unless _attributes.include?(name.to_sym)
-          warn "[DUPLICATE ATTRIBUTE] `#{name}` has already been defined in #{_resource_name_from_type(_type)}."
-        
+
+        warn "[DUPLICATE ATTRIBUTE] `#{name}` has already been defined in #{_resource_name_from_type(_type)}."
       end
     end
   end

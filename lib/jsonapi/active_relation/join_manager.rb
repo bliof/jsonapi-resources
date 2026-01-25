@@ -208,7 +208,7 @@ module JSONAPI
 
             # We're adding the source alias with two keys. We only want the check for duplicate aliases once.
             # See the note in `add_join_details`.
-            check_for_duplicate_alias = !(relationship == source_relationship)
+            check_for_duplicate_alias = relationship != source_relationship
             add_join_details(
               PathSegment::Relationship.new(relationship: relationship,
                                             resource_klass: related_resource_klass), details, check_for_duplicate_alias

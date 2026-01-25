@@ -349,7 +349,7 @@ module JSONAPI
         records = relationship.parent_resource.records_for_source_to_related(options)
         strategy = relationship.options[:apply_join]
 
-        records = if strategy
+        if strategy
           call_method_or_proc(strategy, records, relationship, resource_type, join_type, options)
         else
           apply_join(records: records,
@@ -359,7 +359,7 @@ module JSONAPI
                                options: options)
                   end
 
-        records
+        
       end
 
       def join_relationship(records:, relationship:, resource_type: nil, join_type: :inner, options: {})
@@ -571,7 +571,7 @@ module JSONAPI
         attributes = options.fetch(:attributes, [])
 
         # Add resource specific fields
-        if resource_types.nil? || resource_types.length.zero?
+        if resource_types.nil? || resource_types.empty?
           # :nocov:
           warn 'No resource types found for polymorphic relationship.'
           # :nocov:
