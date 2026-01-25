@@ -54,9 +54,9 @@ module JSONAPI
           details = @join_details[segment]
         else
           details = if type
-            @join_details["##{type}"]
-          else
-            @join_details['']
+                      @join_details["##{type}"]
+                    else
+                      @join_details['']
                     end
         end
         details
@@ -271,6 +271,7 @@ module JSONAPI
             process_all_types = !segment.path_specified_resource_klass?
 
             next unless process_all_types || related_resource_klass == segment.resource_klass
+
             related_resource_tree = process_path_to_tree(path_segments.dup, related_resource_klass,
                                                          default_join_type, default_polymorphic_join_type)
             node[:resource_klasses][resource_klass][:relationships][segment.relationship].deep_merge!(related_resource_tree)
@@ -285,25 +286,25 @@ module JSONAPI
 
         field = path.segments[-1]
         [process_path_to_tree(path.segments, resource_klass, default_join_type,
-                                    default_polymorphic_join_type), field]
+                              default_polymorphic_join_type), field]
       end
 
       def add_source_relationship(source_relationship)
         @source_relationship = source_relationship
 
         return unless @source_relationship
-          resource_klasses = {}
-          source_relationship.resource_types.each do |related_resource_type|
-            related_resource_klass = resource_klass.resource_klass_for(related_resource_type)
-            resource_klasses[related_resource_klass] = { relationships: {} }
-          end
 
-          join_type = source_relationship.polymorphic? ? :left : :inner
+        resource_klasses = {}
+        source_relationship.resource_types.each do |related_resource_type|
+          related_resource_klass = resource_klass.resource_klass_for(related_resource_type)
+          resource_klasses[related_resource_klass] = { relationships: {} }
+        end
 
-          @resource_join_tree[:root][:resource_klasses][resource_klass][:relationships][@source_relationship] = {
-            source: true, resource_klasses: resource_klasses, join_type: join_type
-          }
-        
+        join_type = source_relationship.polymorphic? ? :left : :inner
+
+        @resource_join_tree[:root][:resource_klasses][resource_klass][:relationships][@source_relationship] = {
+          source: true, resource_klasses: resource_klasses, join_type: join_type
+        }
       end
 
       def add_filters(filters)

@@ -3,7 +3,8 @@
 module JSONAPI
   class Relationship
     attr_accessor :allow_include, :_routed, :_warned_missing_route
-    attr_reader :acts_as_set, :foreign_key, :options, :name, :class_name, :polymorphic, :always_include_optional_linkage_data, :parent_resource, :eager_load_on_include, :custom_methods, :inverse_relationship, :use_related_resource_records_for_joins
+    attr_reader :acts_as_set, :foreign_key, :options, :name, :class_name, :polymorphic,
+                :always_include_optional_linkage_data, :parent_resource, :eager_load_on_include, :custom_methods, :inverse_relationship, :use_related_resource_records_for_joins
 
     def initialize(name, options = {})
       @name = name.to_s
@@ -64,6 +65,7 @@ module JSONAPI
           next unless Module === klass # rubocop:disable Style/CaseEquality
 
           next unless klass < ActiveRecord::Base
+
           klass.reflect_on_all_associations(:has_many).select { |r| r.options[:as] }.each do |reflection|
             (hash[reflection.options[:as]] ||= []) << klass.name.underscore
           end
@@ -134,11 +136,11 @@ module JSONAPI
       def initialize(name, options = {})
         super
         @class_name = options.fetch(:class_name, name.to_s.camelize)
-        @foreign_key ||= "#{name}_id".to_sym
+        @foreign_key ||= :"#{name}_id"
         @foreign_key_on = options.fetch(:foreign_key_on, :self)
         return unless parent_resource
-          @inverse_relationship = options.fetch(:inverse_relationship, parent_resource._type)
-        
+
+        @inverse_relationship = options.fetch(:inverse_relationship, parent_resource._type)
       end
 
       def to_s
@@ -184,11 +186,11 @@ module JSONAPI
       def initialize(name, options = {})
         super
         @class_name = options.fetch(:class_name, name.to_s.camelize.singularize)
-        @foreign_key ||= "#{name.to_s.singularize}_ids".to_sym
+        @foreign_key ||= :"#{name.to_s.singularize}_ids"
         @reflect = options.fetch(:reflect, true) == true
         return unless parent_resource
-          @inverse_relationship = options.fetch(:inverse_relationship, parent_resource._type.to_s.singularize.to_sym)
-        
+
+        @inverse_relationship = options.fetch(:inverse_relationship, parent_resource._type.to_s.singularize.to_sym)
       end
 
       def to_s

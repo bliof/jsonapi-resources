@@ -177,8 +177,8 @@ module JSONAPI
 
       opts = result_options
       if top_level_meta_include_record_count ||
-          paginator&.requires_record_count ||
-          top_level_meta_include_page_count
+         paginator&.requires_record_count ||
+         top_level_meta_include_page_count
 
         opts[:record_count] = source_resource.class.count_related(
           source_resource,

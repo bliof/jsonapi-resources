@@ -35,7 +35,7 @@ module Helpers
               # Not using Resource#_model_class to avoid tripping the warning early, which could
               # cause ResourceTest#test_nil_model_class to fail.
               model_class = klass._model_name.to_s.safe_constantize
-              next true if model_class&.respond_to?(:arel_table)
+              next true if model_class.respond_to?(:arel_table)
             end
             next false
           end
@@ -50,9 +50,7 @@ module Helpers
           classes = resource_classes
         end
 
-        
-          yield
-        
+        yield
       end
 
       results

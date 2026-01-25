@@ -594,8 +594,8 @@ class Planet < ActiveRecord::Base
   def check_not_pluto
     # Pluto can't be a planet, so cancel the save
     return unless name.downcase == 'pluto'
-      throw(:abort)
-    
+
+    throw(:abort)
   end
 end
 
@@ -877,9 +877,9 @@ class SessionsController < ActionController::Base
 
   def create_responses_relationships
     return unless !params[:data][:relationships].nil? && !params[:data][:relationships][:responses].nil?
-      responses_params = params[:data][:relationships].delete(:responses)
-      params[:data][:attributes][:responses] = responses_params
-    
+
+    responses_params = params[:data][:relationships].delete(:responses)
+    params[:data][:attributes][:responses] = responses_params
   end
 end
 
@@ -906,7 +906,7 @@ class PostsController < BaseController
   end
 
   # called by test_on_server_error
-  def self.set_callback_message(error)
+  def self.set_callback_message(_error)
     @callback_message = 'Sent from method'
   end
 
@@ -918,10 +918,8 @@ end
 class PostSerializer < JSONAPI::ResourceSerializer
   def initialize(*)
     raise PostsController::SerializeError if $PostSerializerRaisesErrors
-      
-    
-      super
-    
+
+    super
   end
 end
 
@@ -1246,12 +1244,12 @@ class SessionResource < JSONAPI::Resource
   def responses=(params)
     params[:data].each do |datum|
       response = @model.responses.build((if datum[:attributes].respond_to?(:permit)
-  datum[:attributes].permit(
-        :response_type, :question_id
-      )
-else
-  datum[:attributes]
-end))
+                                           datum[:attributes].permit(
+                                             :response_type, :question_id
+                                           )
+                                         else
+                                           datum[:attributes]
+                                         end))
 
       (datum[:relationships] || {}).each_pair do |k, v|
         case k
@@ -1332,7 +1330,7 @@ end
 class SpecialPersonResource < SpecialBaseResource
   model_name 'Person'
 
-  def self.records(options = {})
+  def self.records(_options = {})
     Person.where(special: true)
   end
 end
@@ -1418,8 +1416,8 @@ class PostResource < JSONAPI::Resource
   def title=(title)
     @model.title = title
     return unless title == 'BOOM'
-      raise 'The Server just tested going boom. If this was a real emergency you would be really dead right now.'
-    
+
+    raise 'The Server just tested going boom. If this was a real emergency you would be really dead right now.'
   end
 
   filters :title, :author, :tags, :comments
@@ -1437,7 +1435,7 @@ class PostResource < JSONAPI::Resource
          }
 
   filter :search,
-         verify: lambda { |values, context|
+         verify: lambda { |values, _context|
            values.all? { |v| v.is_a?(Hash) || v.is_a?(ActionController::Parameters) } && values
          },
          apply: lambda { |records, values, _options|
@@ -1618,7 +1616,7 @@ class BreedResource < PoroResource
   routing_options param: :id
 
   class << self
-    def find_records(filters, options = {})
+    def find_records(filters, _options = {})
       breeds = []
       id_filter = filters[:id]
       id_filter = [id_filter] unless id_filter.nil? || id_filter.is_a?(Array)
@@ -1628,12 +1626,12 @@ class BreedResource < PoroResource
       breeds
     end
 
-    def find_record_by_key(key, options = {})
+    def find_record_by_key(key, _options = {})
       $breed_data.breeds[key.to_i]
     end
 
-    def find_records_by_keys(keys, options = {})
-      breeds = keys.map do |key|
+    def find_records_by_keys(keys, _options = {})
+      keys.map do |key|
         $breed_data.breeds[key.to_i]
       end
     end
@@ -1688,7 +1686,7 @@ class CraterResource < JSONAPI::Resource
     records.where(concat_table_field(options.dig(:_relation_helper_options, :join_manager).source_join_details[:alias], :description) => value)
   }
 
-  def self.verify_key(key, context = nil)
+  def self.verify_key(key, _context = nil)
     key && String(key)
   end
 end
@@ -1937,7 +1935,7 @@ module Api
              }
 
       filter :banned, apply: :apply_filter_banned
-      filter :title, apply: lambda { |records, value, options|
+      filter :title, apply: lambda { |records, value, _options|
         records.where('books.title LIKE ?', "#{value[0]}%")
       }
 
@@ -1964,8 +1962,8 @@ module Api
 
           # Only book admins might filter for banned books
           return unless current_user&.book_admin
-            records.where('books.banned = ?', value[0] == 'true')
-          
+
+          records.where('books.banned = ?', value[0] == 'true')
         end
       end
     end
@@ -1983,7 +1981,7 @@ module Api
 
         records.where(approved_comments(value[0] == 'true')) if current_user && current_user.book_admin
       }
-      filter :body, apply: lambda { |records, value, options|
+      filter :body, apply: lambda { |records, value, _options|
         records.where(BookComment.arel_table[:body].matches("%#{value[0]}%"))
       }
 
@@ -2021,7 +2019,7 @@ module Api
     class MoonResource < JSONAPI::Resource
       has_one :planet, always_include_optional_linkage_data: true
 
-      def self.records(options = {})
+      def self.records(_options = {})
         Moon.joins(:planet).merge(Planet.where(name: 'Satern')) # sic
       end
     end
@@ -2123,7 +2121,7 @@ module Api
       attributes :name
       has_many :paintings
 
-      filter :name, apply: lambda { |records, value, options|
+      filter :name, apply: lambda { |records, value, _options|
         records.where('name LIKE ?', value)
       }
     end
@@ -2287,7 +2285,7 @@ module Api
     end
 
     class PostResource < PostResource
-      has_many :comments, apply_join: lambda { |records, relationship, resource_type, join_type, options|
+      has_many :comments, apply_join: lambda { |records, relationship, _resource_type, join_type, options|
         case join_type
         when :inner
           records = records.joins(relationship.relation_name(options))
@@ -2340,7 +2338,7 @@ module Api
     class PersonResource < PersonResource; end
 
     class PostResource < PostResource
-      has_many :comments, apply_join: lambda { |records, relationship, resource_type, join_type, options|
+      has_many :comments, apply_join: lambda { |records, relationship, _resource_type, join_type, options|
         case join_type
         when :inner
           records = records.joins(relationship.relation_name(options))
@@ -2540,10 +2538,6 @@ end
 module Api
   module V1
     class PostProcessor < JSONAPI::Processor
-      def show
-        # puts("In custom Operations Processor with Namespace")
-        super
-      end
     end
   end
 end

@@ -144,7 +144,7 @@ class JoinTreeTest < ActiveSupport::TestCase
 
     join_manager = JSONAPI::ActiveRelation::JoinManager.new(resource_klass: Api::V10::PostResource, filters: filters)
     records = Api::V10::PostResource.records({})
-    records = join_manager.join(records, {})
+    join_manager.join(records, {})
 
     assert_hash_equals({ alias: 'posts', join_type: :root }, join_manager.source_join_details.except!(:join_options))
     assert_hash_equals({ alias: 'comments', join_type: :left }, join_manager.join_details_by_relationship(Api::V10::PostResource._relationship(:comments)).except!(:join_options))
@@ -161,7 +161,7 @@ class JoinTreeTest < ActiveSupport::TestCase
 
     join_manager = JSONAPI::ActiveRelation::JoinManager.new(resource_klass: Api::V10::PostResource, filters: filters)
     records = Api::V10::PostResource.records({})
-    records = join_manager.join(records, {})
+    join_manager.join(records, {})
 
     assert_hash_equals({ alias: 'posts', join_type: :root }, join_manager.source_join_details.except!(:join_options))
     assert_hash_equals({ alias: 'comments', join_type: :left }, join_manager.join_details_by_relationship(Api::V10::PostResource._relationship(:comments)).except!(:join_options))
@@ -179,7 +179,7 @@ class JoinTreeTest < ActiveSupport::TestCase
 
     join_manager = JSONAPI::ActiveRelation::JoinManager.new(resource_klass: Api::V10::PostResource, filters: filters)
     records = Api::V10::PostResource.records({})
-    records = join_manager.join(records, {})
+    join_manager.join(records, {})
 
     assert_hash_equals({ alias: 'posts', join_type: :root }, join_manager.source_join_details.except!(:join_options))
     assert_hash_equals({ alias: 'comments', join_type: :left }, join_manager.join_details_by_relationship(Api::V10::PostResource._relationship(:comments)).except!(:join_options))
@@ -194,7 +194,7 @@ class JoinTreeTest < ActiveSupport::TestCase
     join_manager = JSONAPI::ActiveRelation::JoinManager.new(resource_klass: Api::V10::PostResource, relationships: relationships,
                                                             source_relationship: Api::V10::PostResource._relationship(:comments))
     records = Api::V10::PostResource.records({})
-    records = join_manager.join(records, {})
+    join_manager.join(records, {})
 
     assert_hash_equals({ alias: 'comments', join_type: :inner },
                        join_manager.source_join_details.except!(:join_options))
@@ -216,7 +216,7 @@ class JoinTreeTest < ActiveSupport::TestCase
                                                             relationships: relationships,
                                                             source_relationship: PostResource._relationship(:comments))
     records = PostResource.records({})
-    records = join_manager.join(records, {})
+    join_manager.join(records, {})
 
     assert_hash_equals({ alias: 'comments', join_type: :inner },
                        join_manager.source_join_details.except!(:join_options))
@@ -235,7 +235,7 @@ class JoinTreeTest < ActiveSupport::TestCase
                                                             source_relationship: PictureResource._relationship(:imageable))
 
     records = PictureResource.records({})
-    records = join_manager.join(records, {})
+    join_manager.join(records, {})
 
     # assert_equal 'SELECT "pictures".* FROM "pictures" LEFT OUTER JOIN "products" ON "products"."id" = "pictures"."imageable_id" AND "pictures"."imageable_type" = \'Product\' LEFT OUTER JOIN "documents" ON "documents"."id" = "pictures"."imageable_id" AND "pictures"."imageable_type" = \'Document\'', records.to_sql
     assert_hash_equals({ alias: 'products', join_type: :left },
@@ -255,7 +255,7 @@ class JoinTreeTest < ActiveSupport::TestCase
     join_manager = JSONAPI::ActiveRelation::JoinManager.new(resource_klass: PictureResource, filters: filters)
 
     records = PictureResource.records({})
-    records = join_manager.join(records, {})
+    join_manager.join(records, {})
 
     # assert_equal 'SELECT "pictures".* FROM "pictures" LEFT OUTER JOIN "products" ON "products"."id" = "pictures"."imageable_id" AND "pictures"."imageable_type" = \'Product\' LEFT OUTER JOIN "documents" ON "documents"."id" = "pictures"."imageable_id" AND "pictures"."imageable_type" = \'Document\'', records.to_sql
     assert_hash_equals({ alias: 'pictures', join_type: :root }, join_manager.source_join_details.except!(:join_options))
@@ -278,7 +278,7 @@ class JoinTreeTest < ActiveSupport::TestCase
                                                             relationships: relationships)
 
     records = PictureResource.records({})
-    records = join_manager.join(records, {})
+    join_manager.join(records, {})
 
     assert_hash_equals({ alias: 'pictures', join_type: :root }, join_manager.source_join_details.except!(:join_options))
     assert_hash_equals({ alias: 'products', join_type: :left },

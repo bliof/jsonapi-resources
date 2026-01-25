@@ -6,7 +6,8 @@ require 'concurrent'
 
 module JSONAPI
   class Configuration
-    attr_accessor :raise_if_parameters_not_allowed, :warn_on_route_setup_issues, :warn_on_missing_routes, :warn_on_performance_issues, :default_allow_include_to_one, :default_allow_include_to_many, :allow_sort, :allow_filter, :default_paginator, :default_page_size, :maximum_page_size, :use_text_errors, :top_level_links_include_pagination, :top_level_meta_include_record_count, :top_level_meta_record_count_key, :top_level_meta_include_page_count, :top_level_meta_page_count_key, :include_backtraces_in_errors, :include_application_backtraces_in_errors, :exception_class_allowlist, :allow_all_exceptions, :always_include_to_one_linkage_data, :always_include_to_many_linkage_data, :resource_cache, :default_caching, :default_resource_cache_field, :resource_cache_digest_function, :resource_cache_usage_report_function, :default_exclude_links, :use_related_resource_records_for_joins, :resource_key_type
+    attr_accessor :raise_if_parameters_not_allowed, :warn_on_route_setup_issues, :warn_on_missing_routes,
+                  :warn_on_performance_issues, :default_allow_include_to_one, :default_allow_include_to_many, :allow_sort, :allow_filter, :default_paginator, :default_page_size, :maximum_page_size, :use_text_errors, :top_level_links_include_pagination, :top_level_meta_include_record_count, :top_level_meta_record_count_key, :top_level_meta_include_page_count, :top_level_meta_page_count_key, :include_backtraces_in_errors, :include_application_backtraces_in_errors, :exception_class_allowlist, :allow_all_exceptions, :always_include_to_one_linkage_data, :always_include_to_many_linkage_data, :resource_cache, :default_caching, :default_resource_cache_field, :resource_cache_digest_function, :resource_cache_usage_report_function, :default_exclude_links, :use_related_resource_records_for_joins, :resource_key_type
     attr_reader :json_key_format, :route_format, :default_processor_klass_name, :cache_formatters
 
     def initialize
@@ -115,15 +116,15 @@ module JSONAPI
     def json_key_format=(format)
       @json_key_format = format
       return unless defined?(@cache_formatters)
-        @key_formatter_tlv = Concurrent::ThreadLocalVar.new
-      
+
+      @key_formatter_tlv = Concurrent::ThreadLocalVar.new
     end
 
     def route_format=(format)
       @route_format = format
       return unless defined?(@cache_formatters)
-        @route_formatter_tlv = Concurrent::ThreadLocalVar.new
-      
+
+      @route_formatter_tlv = Concurrent::ThreadLocalVar.new
     end
 
     def key_formatter
@@ -138,7 +139,6 @@ module JSONAPI
 
       formatter
     end
-
 
     def route_formatter
       if cache_formatters
@@ -166,33 +166,6 @@ module JSONAPI
       @default_processor_klass = nil
       @default_processor_klass_name = default_processor_klass_name
     end
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   end
 
   class << self

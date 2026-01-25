@@ -27,38 +27,16 @@ module JSONAPI
 
   class KeyFormatter < Formatter
     class << self
-      def format(key)
-        super
-      end
-
-      def unformat(formatted_key)
-        super
-      end
     end
   end
 
   class RouteFormatter < Formatter
     class << self
-      def format(route)
-        super
-      end
-
-      def unformat(formatted_route)
-        super
-      end
     end
   end
 
   class ValueFormatter < Formatter
     class << self
-      def format(raw_value)
-        super
-      end
-
-      def unformat(value)
-        super
-      end
-
       def value_formatter_for(type)
         "#{type.to_s.camelize}ValueFormatter".safe_constantize
       end

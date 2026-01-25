@@ -17,12 +17,11 @@ module JSONAPI
         PathSegment::Relationship.new(relationship: relationship, resource_klass: resource_klass)
       else
         if last_part.blank? && parse_fields
-  return PathSegment::Field.new(resource_klass: source_resource_klass, field_name: first_part)
-end
-          
-        
-          raise JSONAPI::Exceptions::InvalidRelationship.new(source_resource_klass._type, segment_string)
-        
+          return PathSegment::Field.new(resource_klass: source_resource_klass, field_name: first_part)
+        end
+
+        raise JSONAPI::Exceptions::InvalidRelationship.new(source_resource_klass._type, segment_string)
+
       end
     end
 
@@ -73,7 +72,7 @@ end
 
       def to_s
         # :nocov:
-        "#{resource_klass._type}.#{field_name.to_s}"
+        "#{resource_klass._type}.#{field_name}"
         # :nocov:
       end
     end

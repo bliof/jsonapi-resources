@@ -202,7 +202,7 @@ module JSONAPI
         end
 
         if JSONAPI.configuration.warn_on_performance_issues && (rows.length > fragments.length)
-          warn "Performance issue detected: `#{self.name.to_s}.records` returned non-normalized results in `#{self.name.to_s}.find_fragments`."
+          warn "Performance issue detected: `#{self.name}.records` returned non-normalized results in `#{self.name}.find_fragments`."
         end
 
         fragments
@@ -353,13 +353,11 @@ module JSONAPI
           call_method_or_proc(strategy, records, relationship, resource_type, join_type, options)
         else
           apply_join(records: records,
-                               relationship: relationship,
-                               resource_type: resource_type,
-                               join_type: join_type,
-                               options: options)
-                  end
-
-        
+                     relationship: relationship,
+                     resource_type: resource_type,
+                     join_type: join_type,
+                     options: options)
+        end
       end
 
       def join_relationship(records:, relationship:, resource_type: nil, join_type: :inner, options: {})
@@ -507,6 +505,7 @@ module JSONAPI
           end
 
           next unless connect_source_identity
+
           related_relationship = resource_klass._relationships[relationship.inverse_relationship]
           fragments[rid].add_related_identity(related_relationship.name, source_rid) if related_relationship
         end
@@ -650,6 +649,7 @@ module JSONAPI
 
         rows.each do |row|
           next if row[1].nil? || row[2].nil?
+
           related_klass = resource_klass_for(row[2])
 
           rid = JSONAPI::ResourceIdentity.new(related_klass, row[1])
@@ -801,10 +801,10 @@ module JSONAPI
           # :nocov:
         elsif quoted
           "#{quote(table)}.#{quote(field)}"
-          else
-            # :nocov:
-            "#{table.to_s}.#{field.to_s}"
-            # :nocov:
+        else
+          # :nocov:
+          "#{table}.#{field}"
+          # :nocov:
         end
       end
 
@@ -823,21 +823,21 @@ module JSONAPI
           # :nocov:
         elsif quoted
           # :nocov:
-            quote("#{table.to_s}_#{field.to_s}")
-            # :nocov:
-          else
-            "#{table.to_s}_#{field.to_s}"
+          quote("#{table}_#{field}")
+        # :nocov:
+        else
+          "#{table}_#{field}"
         end
       end
 
       def quote(field)
-        "\"#{field.to_s}\""
+        "\"#{field}\""
       end
 
       def apply_filters(records, filters, options = {})
         filters&.each do |filter, value|
-            records = apply_filter(records, filter, value, options)
-          end
+          records = apply_filter(records, filter, value, options)
+        end
 
         records
       end

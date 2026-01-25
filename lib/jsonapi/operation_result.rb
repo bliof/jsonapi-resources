@@ -12,7 +12,7 @@ module JSONAPI
       @warnings = options.fetch(:warnings, {})
     end
 
-    def to_hash(serializer = nil)
+    def to_hash(_serializer = nil)
       {}
     end
   end
@@ -25,7 +25,7 @@ module JSONAPI
       super(code, options)
     end
 
-    def to_hash(serializer = nil)
+    def to_hash(_serializer = nil)
       {
         errors: errors.collect(&:to_hash)
       }

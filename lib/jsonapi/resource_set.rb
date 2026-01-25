@@ -17,8 +17,8 @@ module JSONAPI
              end
 
       return unless tree
-        @resource_klasses = flatten_resource_tree(tree)
-      
+
+      @resource_klasses = flatten_resource_tree(tree)
     end
 
     def populate!(serializer, context, options)

@@ -113,7 +113,7 @@ end
 # Otherwise it is run through `to_query` and empty arrays are dropped.
 module ActionController
   class TestRequest < ActionDispatch::TestRequest
-    def assign_parameters(routes, controller_path, action, parameters, generated_path, query_string_keys)
+    def assign_parameters(_routes, controller_path, action, parameters, generated_path, query_string_keys)
       non_path_parameters = {}
       path_parameters = {}
 
@@ -122,9 +122,9 @@ module ActionController
           non_path_parameters[key] = value
         else
           value = if value.is_a?(Array)
-            value.map(&:to_param)
-          else
-            value.to_param
+                    value.map(&:to_param)
+                  else
+                    value.to_param
                   end
 
           path_parameters[key] = value
@@ -174,7 +174,7 @@ module ActionController
   end
 end
 
-def assert_query_count(expected, msg = nil, &)
+def assert_query_count(expected, _msg = nil, &)
   @queries = []
   callback = lambda { |_, _, _, _, payload|
     @queries.push payload[:sql]
@@ -633,14 +633,18 @@ class ActionController::TestCase
       end
 
       next unless mode == :all
-      if %i[index show show_related_resource show_related_resources].include?(action) && ar_resource_klass && response.status == 200 && json_response['data'].try(:size).try(:>, 0)
-          assert_operator(
-            cache_activity[:warmup][:total][:misses],
-            :>,
-            0,
-            "Cache (mode: #{mode}) warmup response with non-empty data must cause cache misses"
-          )
-        end
+
+      if %i[index show show_related_resource
+            show_related_resources].include?(action) && ar_resource_klass && response.status == 200 && json_response['data'].try(:size).try(
+              :>, 0
+            )
+        assert_operator(
+          cache_activity[:warmup][:total][:misses],
+          :>,
+          0,
+          "Cache (mode: #{mode}) warmup response with non-empty data must cause cache misses"
+        )
+      end
 
       assert_equal 0, cache_activity[:lookup][:total][:misses],
                    "Cache (mode: #{mode}) lookup response must not cause any cache misses"
@@ -729,10 +733,6 @@ class OptionalRouteFormatter < JSONAPI::RouteFormatter
     def format(route)
       return if route == 'v1'
 
-      super
-    end
-
-    def unformat(formatted_route)
       super
     end
   end

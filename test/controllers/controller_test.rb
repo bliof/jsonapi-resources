@@ -384,7 +384,7 @@ class PostsControllerTest < ActionController::TestCase
   def test_index_filter_by_ids_and_fields_specify_unrelated_type
     assert_cacheable_get :index, params: { filter: { id: '1,2' }, 'fields' => { 'currencies' => 'code' } }
     assert_response :bad_request
-    assert_match /currencies is not a valid resource./, json_response['errors'][0]['detail']
+    assert_match(/currencies is not a valid resource./, json_response['errors'][0]['detail'])
   end
 
   def test_index_filter_by_ids_and_fields_2
@@ -405,9 +405,9 @@ class PostsControllerTest < ActionController::TestCase
     end
     assert_response :success
     assert_equal 3, json_response['data'].size
-    assert_match /New post/, response.body
-    assert_match /JR Solves your serialization woes!/, response.body
-    assert_match /JR How To/, response.body
+    assert_match(/New post/, response.body)
+    assert_match(/JR Solves your serialization woes!/, response.body)
+    assert_match(/JR How To/, response.body)
   end
 
   def test_filter_relationships_multiple
@@ -416,7 +416,7 @@ class PostsControllerTest < ActionController::TestCase
     end
     assert_response :success
     assert_equal 1, json_response['data'].size
-    assert_match /JR Solves your serialization woes!/, response.body
+    assert_match(/JR Solves your serialization woes!/, response.body)
   end
 
   def test_filter_relationships_multiple_not_found
@@ -428,43 +428,43 @@ class PostsControllerTest < ActionController::TestCase
   def test_bad_filter
     assert_cacheable_get :index, params: { filter: { post_ids: '1,2' } }
     assert_response :bad_request
-    assert_match /post_ids is not allowed/, response.body
+    assert_match(/post_ids is not allowed/, response.body)
   end
 
   def test_bad_filter_value_not_integer_array
     assert_cacheable_get :index, params: { filter: { id: 'asdfg' } }
     assert_response :bad_request
-    assert_match /asdfg is not a valid value for id/, response.body
+    assert_match(/asdfg is not a valid value for id/, response.body)
   end
 
   def test_bad_filter_value_not_integer
     assert_cacheable_get :index, params: { filter: { id: 'asdfg' } }
     assert_response :bad_request
-    assert_match /asdfg is not a valid value for id/, response.body
+    assert_match(/asdfg is not a valid value for id/, response.body)
   end
 
   def test_bad_filter_value_not_found_array
     assert_cacheable_get :index, params: { filter: { id: '5412333' } }
     assert_response :not_found
-    assert_match /5412333 could not be found/, response.body
+    assert_match(/5412333 could not be found/, response.body)
   end
 
   def test_bad_filter_value_not_found
     assert_cacheable_get :index, params: { filter: { id: '5412333' } }
     assert_response :not_found
-    assert_match /5412333 could not be found/, json_response['errors'][0]['detail']
+    assert_match(/5412333 could not be found/, json_response['errors'][0]['detail'])
   end
 
   def test_field_not_supported
     assert_cacheable_get :index, params: { filter: { id: '1,2' }, 'fields' => { 'posts' => 'id,title,rank,author' } }
     assert_response :bad_request
-    assert_match /rank is not a valid field for posts./, json_response['errors'][0]['detail']
+    assert_match(/rank is not a valid field for posts./, json_response['errors'][0]['detail'])
   end
 
   def test_resource_not_supported
     assert_cacheable_get :index, params: { filter: { id: '1,2' }, 'fields' => { 'posters' => 'id,title' } }
     assert_response :bad_request
-    assert_match /posters is not a valid resource./, json_response['errors'][0]['detail']
+    assert_match(/posters is not a valid resource./, json_response['errors'][0]['detail'])
   end
 
   def test_index_filter_on_relationship
@@ -562,7 +562,7 @@ class PostsControllerTest < ActionController::TestCase
     assert_cacheable_get :index, params: { sort: 'asdfg' }
 
     assert_response :bad_request
-    assert_match /asdfg is not a valid sort criteria for post/, response.body
+    assert_match(/asdfg is not a valid sort criteria for post/, response.body)
   end
 
   def test_show_single_with_sort_disallowed
@@ -578,7 +578,7 @@ class PostsControllerTest < ActionController::TestCase
     assert_cacheable_get :index, params: { sort: 'id' }
 
     assert_response :bad_request
-    assert_match /id is not a valid sort criteria for post/, response.body
+    assert_match(/id is not a valid sort criteria for post/, response.body)
   end
 
   def test_show_single_no_includes
@@ -704,31 +704,31 @@ class PostsControllerTest < ActionController::TestCase
   def test_show_single_with_fields_string
     assert_cacheable_get :show, params: { id: '1', fields: 'author' }
     assert_response :bad_request
-    assert_match /Fields must specify a type./, json_response['errors'][0]['detail']
+    assert_match(/Fields must specify a type./, json_response['errors'][0]['detail'])
   end
 
   def test_show_single_invalid_id_format
     assert_cacheable_get :show, params: { id: 'asdfg' }
     assert_response :bad_request
-    assert_match /asdfg is not a valid value for id/, response.body
+    assert_match(/asdfg is not a valid value for id/, response.body)
   end
 
   def test_show_single_missing_record
     assert_cacheable_get :show, params: { id: '5412333' }
     assert_response :not_found
-    assert_match /record identified by 5412333 could not be found/, response.body
+    assert_match(/record identified by 5412333 could not be found/, response.body)
   end
 
   def test_show_malformed_fields_not_list
     assert_cacheable_get :show, params: { id: '1', 'fields' => '' }
     assert_response :bad_request
-    assert_match /Fields must specify a type./, json_response['errors'][0]['detail']
+    assert_match(/Fields must specify a type./, json_response['errors'][0]['detail'])
   end
 
   def test_show_malformed_fields_type_not_list
     assert_cacheable_get :show, params: { id: '1', 'fields' => { 'posts' => '' } }
     assert_response :bad_request
-    assert_match /nil is not a valid field for posts./, json_response['errors'][0]['detail']
+    assert_match(/nil is not a valid field for posts./, json_response['errors'][0]['detail'])
   end
 
   def test_exception_class_allowlist
@@ -928,7 +928,7 @@ class PostsControllerTest < ActionController::TestCase
   def test_show_to_many_relationship_invalid_id
     assert_cacheable_get :show_relationship, params: { post_id: '2,1', relationship: 'tags' }
     assert_response :bad_request
-    assert_match /2,1 is not a valid value for id/, response.body
+    assert_match(/2,1 is not a valid value for id/, response.body)
   end
 
   def test_show_to_one_relationship_nil
@@ -992,25 +992,25 @@ class TagsControllerTest < ActionController::TestCase
   def test_tags_show_multiple
     assert_cacheable_get :show, params: { id: '506,507,508,509' }
     assert_response :bad_request
-    assert_match /506,507,508,509 is not a valid value for id/, response.body
+    assert_match(/506,507,508,509 is not a valid value for id/, response.body)
   end
 
   def test_tags_show_multiple_with_include
     assert_cacheable_get :show, params: { id: '506,507,508,509', include: 'posts.tags,posts.author.posts' }
     assert_response :bad_request
-    assert_match /506,507,508,509 is not a valid value for id/, response.body
+    assert_match(/506,507,508,509 is not a valid value for id/, response.body)
   end
 
   def test_tags_show_multiple_with_nonexistent_ids
     assert_cacheable_get :show, params: { id: '506,5099,509,50100' }
     assert_response :bad_request
-    assert_match /506,5099,509,50100 is not a valid value for id/, response.body
+    assert_match(/506,5099,509,50100 is not a valid value for id/, response.body)
   end
 
   def test_tags_show_multiple_with_nonexistent_ids_at_the_beginning
     assert_cacheable_get :show, params: { id: '5099,509,50100' }
     assert_response :bad_request
-    assert_match /5099,509,50100 is not a valid value for id/, response.body
+    assert_match(/5099,509,50100 is not a valid value for id/, response.body)
   end
 
   def test_nested_includes_sort
@@ -1128,28 +1128,28 @@ class ExpenseEntriesControllerTest < ActionController::TestCase
   def test_expense_entries_show_bad_include_missing_relationship
     assert_cacheable_get :show, params: { id: 1, include: 'isoCurrencies,employees' }
     assert_response :bad_request
-    assert_match /isoCurrencies is not a valid includable relationship of expenseEntries/,
-                 json_response['errors'][0]['detail']
+    assert_match(/isoCurrencies is not a valid includable relationship of expenseEntries/,
+                 json_response['errors'][0]['detail'])
   end
 
   def test_expense_entries_show_bad_include_missing_sub_relationship
     assert_cacheable_get :show, params: { id: 1, include: 'isoCurrency,employee.post' }
     assert_response :bad_request
-    assert_match /post is not a valid includable relationship of employees/, json_response['errors'][0]['detail']
+    assert_match(/post is not a valid includable relationship of employees/, json_response['errors'][0]['detail'])
   end
 
   def test_invalid_include
     assert_cacheable_get :index, params: { include: 'invalid../../../../' }
     assert_response :bad_request
-    assert_match /invalid is not a valid includable relationship of expenseEntries/,
-                 json_response['errors'][0]['detail']
+    assert_match(/invalid is not a valid includable relationship of expenseEntries/,
+                 json_response['errors'][0]['detail'])
   end
 
   def test_invalid_include_long_garbage_string
     assert_cacheable_get :index, params: { include: 'invalid.foo.bar.dfsdfs,dfsdfs.sdfwe.ewrerw.erwrewrew' }
     assert_response :bad_request
-    assert_match /invalid is not a valid includable relationship of expenseEntries/,
-                 json_response['errors'][0]['detail']
+    assert_match(/invalid is not a valid includable relationship of expenseEntries/,
+                 json_response['errors'][0]['detail'])
   end
 
   def test_expense_entries_show_fields
@@ -1165,15 +1165,15 @@ class ExpenseEntriesControllerTest < ActionController::TestCase
   def test_invalid_include
     assert_cacheable_get :index, params: { include: 'invalid../../../../' }
     assert_response :bad_request
-    assert_match /invalid is not a valid includable relationship of expenseEntries/,
-                 json_response['errors'][0]['detail']
+    assert_match(/invalid is not a valid includable relationship of expenseEntries/,
+                 json_response['errors'][0]['detail'])
   end
 
   def test_invalid_include_long_garbage_string
     assert_cacheable_get :index, params: { include: 'invalid.foo.bar.dfsdfs,dfsdfs.sdfwe.ewrerw.erwrewrew' }
     assert_response :bad_request
-    assert_match /invalid is not a valid includable relationship of expenseEntries/,
-                 json_response['errors'][0]['detail']
+    assert_match(/invalid is not a valid includable relationship of expenseEntries/,
+                 json_response['errors'][0]['detail'])
   end
 
   def test_expense_entries_show_fields
@@ -1543,7 +1543,7 @@ class Api::V5::AuthorsControllerTest < ActionController::TestCase
       def meta(options)
         {
           fixed: 'Hardcoded value',
-          computed: "#{self.class._type.to_s}: #{options[:serializer].link_builder.self_link(self)}",
+          computed: "#{self.class._type}: #{options[:serializer].link_builder.self_link(self)}",
           computed_foo: options[:serialization_options][:foo],
           options[:serializer].format_key('test_key') => 'test value'
         }
@@ -1560,7 +1560,7 @@ class Api::V5::AuthorsControllerTest < ActionController::TestCase
   ensure
     JSONAPI.configuration.json_key_format = :dasherized_key
     Api::V5::AuthorResource.class_eval do
-      def meta(options)
+      def meta(_options)
         # :nocov:
         {}
         # :nocov:
@@ -1576,7 +1576,7 @@ class Api::V5::AuthorsControllerTest < ActionController::TestCase
         {
           custom_hash: {
             fixed: 'Hardcoded value',
-            computed: "#{self.class._type.to_s}: #{options[:serializer].link_builder.self_link(self)}",
+            computed: "#{self.class._type}: #{options[:serializer].link_builder.self_link(self)}",
             computed_foo: options[:serialization_options][:foo],
             options[:serializer].format_key('test_key') => 'test value'
           }
@@ -1595,7 +1595,7 @@ class Api::V5::AuthorsControllerTest < ActionController::TestCase
   ensure
     JSONAPI.configuration.json_key_format = :dasherized_key
     Api::V5::AuthorResource.class_eval do
-      def meta(options)
+      def meta(_options)
         # :nocov:
         {}
         # :nocov:
@@ -1628,7 +1628,7 @@ class BreedsControllerTest < ActionController::TestCase
     assert_cacheable_get :show, params: { id: '0,2' }
 
     assert_response :bad_request
-    assert_match /0,2 is not a valid value for id/, response.body
+    assert_match(/0,2 is not a valid value for id/, response.body)
   end
 end
 
@@ -1819,7 +1819,7 @@ class Api::V2::BooksControllerTest < ActionController::TestCase
 
     assert_cacheable_get :index, params: { page: { offset_bad: 50, limit: 12 } }
     assert_response :bad_request
-    assert_match /offset_bad is not an allowed page parameter./, json_response['errors'][0]['detail']
+    assert_match(/offset_bad is not an allowed page parameter./, json_response['errors'][0]['detail'])
   end
 
   def test_books_offset_pagination_bad_param_value_limit_to_large
@@ -1827,7 +1827,7 @@ class Api::V2::BooksControllerTest < ActionController::TestCase
 
     assert_cacheable_get :index, params: { page: { offset: 50, limit: 1000 } }
     assert_response :bad_request
-    assert_match /Limit exceeds maximum page size of 20./, json_response['errors'][0]['detail']
+    assert_match(/Limit exceeds maximum page size of 20./, json_response['errors'][0]['detail'])
   end
 
   def test_books_offset_pagination_bad_param_value_limit_too_small
@@ -1835,7 +1835,7 @@ class Api::V2::BooksControllerTest < ActionController::TestCase
 
     assert_cacheable_get :index, params: { page: { offset: 50, limit: -1 } }
     assert_response :bad_request
-    assert_match /-1 is not a valid value for limit page parameter./, json_response['errors'][0]['detail']
+    assert_match(/-1 is not a valid value for limit page parameter./, json_response['errors'][0]['detail'])
   end
 
   def test_books_offset_pagination_bad_param_offset_less_than_zero
@@ -1843,7 +1843,7 @@ class Api::V2::BooksControllerTest < ActionController::TestCase
 
     assert_cacheable_get :index, params: { page: { offset: -1, limit: 20 } }
     assert_response :bad_request
-    assert_match /-1 is not a valid value for offset page parameter./, json_response['errors'][0]['detail']
+    assert_match(/-1 is not a valid value for offset page parameter./, json_response['errors'][0]['detail'])
   end
 
   def test_books_offset_pagination_invalid_page_format
@@ -1851,7 +1851,7 @@ class Api::V2::BooksControllerTest < ActionController::TestCase
 
     assert_cacheable_get :index, params: { page: 50 }
     assert_response :bad_request
-    assert_match /Invalid Page Object./, json_response['errors'][0]['detail']
+    assert_match(/Invalid Page Object./, json_response['errors'][0]['detail'])
   end
 
   def test_books_paged_pagination_no_params
@@ -1886,7 +1886,7 @@ class Api::V2::BooksControllerTest < ActionController::TestCase
 
     assert_cacheable_get :index, params: { page: { number_bad: 50, size: 12 } }
     assert_response :bad_request
-    assert_match /number_bad is not an allowed page parameter./, json_response['errors'][0]['detail']
+    assert_match(/number_bad is not an allowed page parameter./, json_response['errors'][0]['detail'])
   end
 
   def test_books_paged_pagination_bad_param_value_limit_to_large
@@ -1894,7 +1894,7 @@ class Api::V2::BooksControllerTest < ActionController::TestCase
 
     assert_cacheable_get :index, params: { page: { number: 50, size: 1000 } }
     assert_response :bad_request
-    assert_match /size exceeds maximum page size of 20./, json_response['errors'][0]['detail']
+    assert_match(/size exceeds maximum page size of 20./, json_response['errors'][0]['detail'])
   end
 
   def test_books_paged_pagination_bad_param_value_limit_too_small
@@ -1902,7 +1902,7 @@ class Api::V2::BooksControllerTest < ActionController::TestCase
 
     assert_cacheable_get :index, params: { page: { number: 50, size: -1 } }
     assert_response :bad_request
-    assert_match /-1 is not a valid value for size page parameter./, json_response['errors'][0]['detail']
+    assert_match(/-1 is not a valid value for size page parameter./, json_response['errors'][0]['detail'])
   end
 
   def test_books_paged_pagination_invalid_page_format_incorrect
@@ -1910,7 +1910,7 @@ class Api::V2::BooksControllerTest < ActionController::TestCase
 
     assert_cacheable_get :index, params: { page: 'qwerty' }
     assert_response :bad_request
-    assert_match /0 is not a valid value for number page parameter./, json_response['errors'][0]['detail']
+    assert_match(/0 is not a valid value for number page parameter./, json_response['errors'][0]['detail'])
   end
 
   def test_books_paged_pagination_invalid_page_format_interpret_int
@@ -2431,7 +2431,7 @@ class Api::V7::CategoriesControllerTest < ActionController::TestCase
     get :show, params: { id: '1' }
 
     assert_response 500
-    assert_match /Internal Server Error/, json_response['errors'][0]['detail']
+    assert_match(/Internal Server Error/, json_response['errors'][0]['detail'])
   end
 
   def test_not_allowed_error_in_controller
@@ -2440,7 +2440,7 @@ class Api::V7::CategoriesControllerTest < ActionController::TestCase
     get :show, params: { id: '1' }
 
     assert_response 500
-    assert_match /Internal Server Error/, json_response['errors'][0]['detail']
+    assert_match(/Internal Server Error/, json_response['errors'][0]['detail'])
   ensure
     JSONAPI.configuration = original_config
   end

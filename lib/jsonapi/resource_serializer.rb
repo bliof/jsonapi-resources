@@ -109,12 +109,12 @@ module JSONAPI
 
     def serialize_to_relationship_hash(source, requested_relationship, resource_ids)
       data = if requested_relationship.is_a?(JSONAPI::Relationship::ToOne)
-        to_one_linkage(resource_ids[0])
-      else
-        to_many_linkage(resource_ids)
+               to_one_linkage(resource_ids[0])
+             else
+               to_many_linkage(resource_ids)
              end
 
-      rel_hash = { 'data': data }
+      rel_hash = { data: data }
 
       links = default_relationship_links(source, requested_relationship)
       rel_hash['links'] = links unless links.blank?
@@ -244,7 +244,7 @@ module JSONAPI
     end
 
     def custom_generation_options
-      @_custom_generation_options ||= {
+      @custom_generation_options ||= {
         serializer: self,
         serialization_options: @serialization_options
       }
@@ -273,12 +273,13 @@ module JSONAPI
       relationships.each_with_object({}) do |(name, relationship), hash|
         include_data = false
         next unless field_set.include?(name)
+
         if relationship_data[name]
           include_data = true
           rids = if relationship.is_a?(JSONAPI::Relationship::ToOne)
-            relationship_data[name].first
-          else
-            relationship_data[name]
+                   relationship_data[name].first
+                 else
+                   relationship_data[name]
                  end
         end
 
@@ -313,7 +314,7 @@ module JSONAPI
         elsif relationship_data[relationship_name]
           # include_linkage = relationship_klass.always_include_linkage_data
           rids = relationship_data[relationship_name]
-            relationship['data'] = to_many_linkage(rids)
+          relationship['data'] = to_many_linkage(rids)
         end
 
         hash[format_key(name)] = relationship

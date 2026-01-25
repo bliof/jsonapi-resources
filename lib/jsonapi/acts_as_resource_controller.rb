@@ -11,7 +11,7 @@ module JSONAPI
       base.extend ClassMethods
       base.cattr_reader :server_error_callbacks
       base.include ActiveSupport::Callbacks
-      base.define_callbacks :process_operations, terminator: lambda { |target, result|
+      base.define_callbacks :process_operations, terminator: lambda { |_target, result|
         result.lambda? && result.call == false
       }
     end
@@ -109,8 +109,8 @@ module JSONAPI
 
     def verify_accept_header
       return if valid_accept_media_type?
-        raise JSONAPI::Exceptions::NotAcceptableError, request.accept
-      
+
+      raise JSONAPI::Exceptions::NotAcceptableError, request.accept
     end
 
     def valid_accept_media_type?
@@ -201,32 +201,29 @@ module JSONAPI
         errors = JSONAPI::Exceptions::ParameterMissing.new(e.param).errors
       else
         raise e if JSONAPI.configuration.exception_class_allowed?(e)
-          
-        
-          self.class.server_error_callbacks&.each do |callback|
-              safe_run_callback(callback, e)
-            end
 
-          # Store exception for other middlewares
-          request.env['action_dispatch.exception'] ||= e
+        self.class.server_error_callbacks&.each do |callback|
+          safe_run_callback(callback, e)
+        end
 
-          internal_server_error = JSONAPI::Exceptions::InternalServerError.new(e)
-          Rails.logger.error { "Internal Server Error: #{e.message} #{e.backtrace.join("\n")}" }
-          errors = internal_server_error.errors
-        
+        # Store exception for other middlewares
+        request.env['action_dispatch.exception'] ||= e
+
+        internal_server_error = JSONAPI::Exceptions::InternalServerError.new(e)
+        Rails.logger.error { "Internal Server Error: #{e.message} #{e.backtrace.join("\n")}" }
+        errors = internal_server_error.errors
+
       end
 
       response_document.add_result(JSONAPI::ErrorsOperationResult.new(errors[0].status, errors), nil)
     end
 
     def safe_run_callback(callback, error)
-      
-        callback.call(error)
-      rescue StandardError => e
-        Rails.logger.error { "Error in error handling callback: #{e.message} #{e.backtrace.join("\n")}" }
-        internal_server_error = JSONAPI::Exceptions::InternalServerError.new(e)
-        JSONAPI::ErrorsOperationResult.new(internal_server_error.errors[0].code, internal_server_error.errors)
-      
+      callback.call(error)
+    rescue StandardError => e
+      Rails.logger.error { "Error in error handling callback: #{e.message} #{e.backtrace.join("\n")}" }
+      internal_server_error = JSONAPI::Exceptions::InternalServerError.new(e)
+      JSONAPI::ErrorsOperationResult.new(internal_server_error.errors[0].code, internal_server_error.errors)
     end
 
     module ClassMethods

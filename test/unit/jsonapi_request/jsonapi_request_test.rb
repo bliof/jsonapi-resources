@@ -17,7 +17,7 @@ class CatResource < JSONAPI::Resource
 end
 
 class TreeResource < JSONAPI::Resource
-  def self.sortable_field?(key, context)
+  def self.sortable_field?(key, _context)
     key =~ /^sort\d+/
   end
 end

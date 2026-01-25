@@ -32,7 +32,7 @@ require 'active_record'
 class NullLogger < Logger
   def initialize(*_args); end
 
-  def add(*_args, &_block); end
+  def add(*_args, &); end
 end
 
 ActiveRecord::Base.establish_connection(adapter: 'sqlite3', database: ':memory:')

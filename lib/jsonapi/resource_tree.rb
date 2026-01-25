@@ -110,11 +110,10 @@ module JSONAPI
         # fragments[resource.identity] ||= ResourceFragment.new(resource.identity, resource: resource)
         # resource_fragment = fragments[resource.identity]
         # ToDo: revert when not needed for testing
-        if fragments[resource.identity]
-                            else
-                              fragments[resource.identity] = ResourceFragment.new(resource.identity, resource: resource)
-                            end
-resource_fragment = fragments[resource.identity]
+        unless fragments[resource.identity]
+          fragments[resource.identity] = ResourceFragment.new(resource.identity, resource: resource)
+        end
+        resource_fragment = fragments[resource.identity]
 
         resource_fragment.cache = resource.cache_field_value if resource.class.caching?
 
@@ -125,6 +124,7 @@ resource_fragment = fragments[resource.identity]
         end
 
         next unless source_rid && connect_source_identity
+
         resource_fragment.add_related_from(source_rid)
         source_klass = source_rid.resource_klass
         related_relationship_name = source_klass._relationships[source_relationship_name].inverse_relationship
@@ -138,17 +138,17 @@ resource_fragment = fragments[resource.identity]
   class PrimaryResourceTree < ResourceTree
     # Creates a PrimaryResourceTree with no resources and no related ResourceTrees
     def initialize(fragments: nil, resources: nil, resource: nil, include_related: nil, options: nil)
-      @fragments ||= {}
-      @related_resource_trees ||= {}
+      @fragments = {}
+      @related_resource_trees = {}
       return unless fragments || resources || resource
-        add_resource_fragments(fragments, include_related) if fragments
 
-        add_resources(resources, include_related) if resources
+      add_resource_fragments(fragments, include_related) if fragments
 
-        add_resource(resource, include_related) if resource
+      add_resources(resources, include_related) if resources
 
-        complete_includes!(include_related, options)
-      
+      add_resource(resource, include_related) if resource
+
+      complete_includes!(include_related, options)
     end
 
     # Adds a Resource Fragment to the fragments hash
@@ -184,8 +184,8 @@ resource_fragment = fragments[resource.identity]
     #
     # @return [JSONAPI::RelatedResourceTree] the new or existing resource id tree for the requested relationship
     def initialize(parent_relationship, source_resource_tree)
-      @fragments ||= {}
-      @related_resource_trees ||= {}
+      @fragments = {}
+      @related_resource_trees = {}
 
       @parent_relationship = parent_relationship
       @parent_relationship_name = parent_relationship.name.to_sym

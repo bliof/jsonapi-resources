@@ -266,7 +266,7 @@ class SerializerTest < ActionDispatch::IntegrationTest
 
   def test_serializer_include
     post_1_identity = JSONAPI::ResourceIdentity.new(PostResource, 1)
-    person_1001_identity = JSONAPI::ResourceIdentity.new(PersonResource, 1001)
+    JSONAPI::ResourceIdentity.new(PersonResource, 1001)
     id_tree = JSONAPI::PrimaryResourceTree.new
 
     directives = JSONAPI::IncludeDirectives.new(PostResource, ['author'])

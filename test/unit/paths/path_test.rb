@@ -47,9 +47,9 @@ class PathTest < ActiveSupport::TestCase
 
   def test_two_relationships_and_parse_fields_false_raises_with_field
     assert_raises JSONAPI::Exceptions::InvalidRelationship do
-      path = JSONAPI::Path.new(resource_klass: Api::V1::PostResource,
-                               path_string: 'comments.author.name',
-                               parse_fields: false)
+      JSONAPI::Path.new(resource_klass: Api::V1::PostResource,
+                        path_string: 'comments.author.name',
+                        parse_fields: false)
     end
   end
 

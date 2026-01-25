@@ -33,7 +33,7 @@ module JSONAPI
 
     # :nocov:
     def to_h
-      @h ||= JSON.parse(@json)
+      @to_h ||= JSON.parse(@json)
     end
     # :nocov:
 

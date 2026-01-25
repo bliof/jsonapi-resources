@@ -18,7 +18,7 @@ module ActionDispatch
           JSONAPI.configuration.route_formatter.format(route.to_s)
         end
 
-        def jsonapi_resource(*resources, &_block)
+        def jsonapi_resource(*resources, &)
           @resource_type = resources.first
           res = JSONAPI::Resource.resource_klass_for(resource_type_with_module_prefix(@resource_type))
 
@@ -60,7 +60,7 @@ module ActionDispatch
           end
         end
 
-        def jsonapi_resources(*resources, &_block)
+        def jsonapi_resources(*resources, &)
           @resource_type = resources.first
           res = JSONAPI::Resource.resource_klass_for(resource_type_with_module_prefix(@resource_type))
 

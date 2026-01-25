@@ -23,7 +23,7 @@ class IncludeDirectivesTest < ActiveSupport::TestCase
   def test_one_level_multiple_includes
     directives = JSONAPI::IncludeDirectives.new(PersonResource,
                                                 %w[posts comments
-                                                 expense_entries]).instance_variable_get(:@include_directives_hash)
+                                                   expense_entries]).instance_variable_get(:@include_directives_hash)
 
     assert_hash_equals(
       {

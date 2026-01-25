@@ -418,16 +418,14 @@ class ResourceTest < ActiveSupport::TestCase
 
   def test_key_type_proc
     FelineResource.instance_eval do
-      key_type lambda { |key, context|
+      key_type lambda { |key, _context|
         return key if key.nil?
 
         unless key.to_s.match(/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/)
-  raise JSONAPI::Exceptions::InvalidFieldValue.new(:id, key)
-end
-          key
-        
-          
-        
+          raise JSONAPI::Exceptions::InvalidFieldValue.new(:id, key)
+        end
+
+        key
       }
     end
 
@@ -459,7 +457,7 @@ end
       eval 'class LinksResource < JSONAPI::Resource; end'
     end
 
-    assert_match /LinksResource` is a reserved resource name/, err
+    assert_match(/LinksResource` is a reserved resource name/, err)
   end
 
   def test_reserved_key_warnings
@@ -471,7 +469,7 @@ end
       CODE
     end
 
-    assert_match /`type` is a reserved key in ./, err
+    assert_match(/`type` is a reserved key in ./, err)
   end
 
   def test_reserved_relationship_warnings
@@ -484,7 +482,7 @@ end
         CODE
       end
 
-      assert_match /`#{key}` is a reserved relationship name in ./, err
+      assert_match(/`#{key}` is a reserved relationship name in ./, err)
     end
     %w[types ids].each do |key|
       _out, err = capture_io do
@@ -495,7 +493,7 @@ end
         CODE
       end
 
-      assert_match /`#{key}` is a reserved relationship name in ./, err
+      assert_match(/`#{key}` is a reserved relationship name in ./, err)
     end
   end
 
@@ -527,7 +525,7 @@ end
 
   def test_resource_for_model_use_hint
     special_person = Person.create!(name: 'Special', date_joined: Date.today, special: true)
-    special_resource = SpecialPersonResource.new(special_person, nil)
+    SpecialPersonResource.new(special_person, nil)
     resource_model = SpecialPersonResource.records({}).first # simulate a find
 
     assert_equal(SpecialPersonResource, SpecialPersonResource.resource_klass_for_model(resource_model))

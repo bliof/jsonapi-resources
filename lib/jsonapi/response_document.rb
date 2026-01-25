@@ -45,17 +45,15 @@ module JSONAPI
 
     def contents
       return { 'errors' => @global_errors } if has_errors?
-        
-      
-        hash = @serialized_results[0]
-        meta = top_level_meta
-        hash.merge!('meta' => meta) unless meta.empty?
 
-        links = top_level_links
-        hash.merge!('links' => links) unless links.empty?
+      hash = @serialized_results[0]
+      meta = top_level_meta
+      hash.merge!('meta' => meta) unless meta.empty?
 
-        hash
-      
+      links = top_level_links
+      hash.merge!('links' => links) unless links.empty?
+
+      hash
     end
 
     def status
@@ -99,8 +97,8 @@ module JSONAPI
       end
 
       return unless result.warnings.any?
-        @top_level_meta[:warnings] = result.warnings.collect(&:to_hash)
-      
+
+      @top_level_meta[:warnings] = result.warnings.collect(&:to_hash)
     end
 
     def top_level_meta
