@@ -15,7 +15,7 @@ module JSONAPI
       @name = name.to_s
       @options = options
       @acts_as_set = options.fetch(:acts_as_set, false) == true
-      @foreign_key = options[:foreign_key] ? options[:foreign_key].to_sym : nil
+      @foreign_key = options[:foreign_key]&.to_sym
       @parent_resource = options[:parent_resource]
       @relation_name = options.fetch(:relation_name, @name)
       @polymorphic = options.fetch(:polymorphic, false) == true

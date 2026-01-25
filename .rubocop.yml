@@ -28,3 +28,7 @@ Style/EvalWithLocation:
 Style/DocumentDynamicEvalDefinition:
   Exclude:
     - test/**/*
+
+Style/ClassAndModuleChildren:
+  Exclude:
+    - test/**/*

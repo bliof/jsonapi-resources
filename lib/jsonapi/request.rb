@@ -352,7 +352,7 @@ end
 
     def unformat_key(key)
       unformatted_key = @key_formatter.unformat(key)
-      unformatted_key.nil? ? nil : unformatted_key.to_sym
+      unformatted_key&.to_sym
     end
   end
 end

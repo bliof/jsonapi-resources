@@ -66,7 +66,7 @@ module JSONAPI
     private
 
     def init_included_relationships(fragment, include_related)
-      include_related && include_related.each_key do |relationship_name|
+      include_related&.each_key do |relationship_name|
         fragment.initialize_related(relationship_name)
       end
     end

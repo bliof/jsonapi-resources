@@ -203,11 +203,9 @@ module JSONAPI
         raise e if JSONAPI.configuration.exception_class_allowed?(e)
           
         
-          if self.class.server_error_callbacks
-            self.class.server_error_callbacks.each { |callback|
+          self.class.server_error_callbacks&.each { |callback|
               safe_run_callback(callback, e)
             }
-          end
 
           # Store exception for other middlewares
           request.env['action_dispatch.exception'] ||= e

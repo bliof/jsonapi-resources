@@ -859,11 +859,9 @@ module JSONAPI
       end
 
       def apply_filters(records, filters, options = {})
-        if filters
-          filters.each do |filter, value|
+        filters&.each do |filter, value|
             records = apply_filter(records, filter, value, options)
           end
-        end
 
         records
       end

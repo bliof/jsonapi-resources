@@ -346,7 +346,7 @@ module JSONAPI
     def to_many_linkage(rids)
       linkage = []
 
-      rids && rids.each do |details|
+      rids&.each do |details|
         id = details.id
         type = details.resource_klass.try(:_type)
         if type && id

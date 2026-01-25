@@ -669,7 +669,7 @@ class BookComment < ActiveRecord::Base
   def self.for_user(current_user)
     records = self.all
     # Hide the unapproved comments from people who are not book admins
-    unless current_user && current_user.book_admin
+    unless current_user&.book_admin
       records = records.where(approved: true)
     end
     records
@@ -1958,7 +1958,7 @@ module Api
 
           records = super
           # Hide the banned books from people who are not book admins
-          unless current_user && current_user.book_admin
+          unless current_user&.book_admin
             records = records.where(not_banned_books)
           end
           records
@@ -1968,7 +1968,7 @@ module Api
           current_user = options.dig(:context, :current_user)
 
           # Only book admins might filter for banned books
-          return unless current_user && current_user.book_admin
+          return unless current_user&.book_admin
             records.where('books.banned = ?', value[0] == 'true')
           
         end

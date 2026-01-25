@@ -31,7 +31,7 @@ module JSONAPI
 
       def paginator_for(paginator)
         paginator_class_name = "#{paginator.to_s.camelize}Paginator"
-        paginator_class_name.safe_constantize if paginator_class_name
+        paginator_class_name&.safe_constantize
       end
     end
   end
