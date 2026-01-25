@@ -548,7 +548,7 @@ module JSONAPI
         when :none, 'none'
           []
         when Array
-          exclude.collect { |link| link.to_sym }
+          exclude.collect(&:to_sym)
         else
           fail 'Invalid exclude_links'
         end

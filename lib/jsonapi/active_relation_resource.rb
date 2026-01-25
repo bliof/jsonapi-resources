@@ -5,7 +5,7 @@ module JSONAPI
     root_resource
 
     def find_related_ids(relationship, options = {})
-      self.class.find_related_fragments([self], relationship.name, options).keys.collect { |rid| rid.id }
+      self.class.find_related_fragments([self], relationship.name, options).keys.collect(&:id)
     end
 
     class << self

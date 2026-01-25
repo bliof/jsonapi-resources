@@ -81,7 +81,7 @@ module JSONAPI
 
     def resource_types
       if polymorphic? && belongs_to?
-        @polymorphic_types ||= self.class.polymorphic_types(@relation_name).collect { |t| t.pluralize }
+        @polymorphic_types ||= self.class.polymorphic_types(@relation_name).collect(&:pluralize)
       else
         [resource_klass._type.to_s.pluralize]
       end
@@ -121,7 +121,7 @@ module JSONAPI
       when :none, 'none'
         @_exclude_links = []
       when Array
-        @_exclude_links = exclude.collect { |link| link.to_sym }
+        @_exclude_links = exclude.collect(&:to_sym)
       else
         fail 'Invalid exclude_links'
       end

@@ -20,7 +20,7 @@ class ReflectUpdateRelationshipsBenchmark < IntegrationBenchmark
     assert_response :no_content
     post_object = Post.find(15)
 
-    assert_equal 5, post_object.tags.collect { |tag| tag.id }.length
+    assert_equal 5, post_object.tags.collect(&:id).length
 
     put '/posts/15/relationships/tags', params:
       {
@@ -34,7 +34,7 @@ class ReflectUpdateRelationshipsBenchmark < IntegrationBenchmark
     assert_response :no_content
     post_object = Post.find(15)
 
-    assert_equal 3, post_object.tags.collect { |tag| tag.id }.length
+    assert_equal 3, post_object.tags.collect(&:id).length
   end
 
   # ToDo: Cleanup fixtures and session so benchmarks are consistent without an order dependence.

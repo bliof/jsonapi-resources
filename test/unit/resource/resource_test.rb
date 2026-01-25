@@ -289,7 +289,7 @@ class ResourceTest < ActiveSupport::TestCase
 
   def test_to_many_relationship_sorts
     post_resource = PostResource.new(Post.find(1), nil)
-    comment_ids = post_resource.class.find_included_fragments([post_resource], :comments, {}).keys.collect { |c| c.id }
+    comment_ids = post_resource.class.find_included_fragments([post_resource], :comments, {}).keys.collect(&:id)
 
     assert_equal [1, 2], comment_ids
 
@@ -307,7 +307,7 @@ class ResourceTest < ActiveSupport::TestCase
       [post_resource],
       :comments,
       { sort_criteria: [{ field: 'id', direction: :desc }] }
-    ).keys.collect { |c| c.id }
+    ).keys.collect(&:id)
 
     assert_equal [2, 1], sorted_comment_ids
   ensure

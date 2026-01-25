@@ -99,9 +99,7 @@ module JSONAPI
       end
 
       if result.warnings.any?
-        @top_level_meta[:warnings] = result.warnings.collect do |warning|
-          warning.to_hash
-        end
+        @top_level_meta[:warnings] = result.warnings.collect(&:to_hash)
       end
     end
 

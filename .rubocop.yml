@@ -21,4 +21,10 @@ Minitest/MultipleAssertions:
   Exclude:
     - test/**/*
 
+Style/EvalWithLocation:
+  Exclude:
+    - test/**/*
 
+Style/DocumentDynamicEvalDefinition:
+  Exclude:
+    - test/**/*

@@ -24,7 +24,7 @@ class ReflectCreateAndDeleteBenchmark < IntegrationBenchmark
     assert_response :no_content
     post_object = Post.find(15)
 
-    assert_equal 3, post_object.comments.collect { |comment| comment.id }.length
+    assert_equal 3, post_object.comments.collect(&:id).length
 
     delete '/posts/15/relationships/comments', params:
       {
@@ -42,7 +42,7 @@ class ReflectCreateAndDeleteBenchmark < IntegrationBenchmark
     assert_response :no_content
     post_object = Post.find(15)
 
-    assert_equal 0, post_object.comments.collect { |comment| comment.id }.length
+    assert_equal 0, post_object.comments.collect(&:id).length
   end
 
   # ToDo: Cleanup fixtures and session so benchmarks are consistent without an order dependence.
