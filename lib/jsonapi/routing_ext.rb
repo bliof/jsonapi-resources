@@ -66,9 +66,7 @@ module ActionDispatch
 
           res._routed = true
 
-          if res.singleton?
-            warn "Singleton resource #{res} should use `jsonapi_resource` instead."
-          end
+          warn "Singleton resource #{res} should use `jsonapi_resource` instead." if res.singleton?
 
           options = resources.extract_options!.dup
           options[:controller] ||= @resource_type

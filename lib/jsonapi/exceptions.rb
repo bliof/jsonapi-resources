@@ -31,9 +31,7 @@ module JSONAPI
         super(error_object_overrides)
       end
 
-      def errors
-        @errors
-      end
+      attr_reader :errors
     end
 
     class InternalServerError < Error
@@ -46,13 +44,13 @@ module JSONAPI
 
       def errors
         if JSONAPI.configuration.include_backtraces_in_errors
-          meta = Hash.new
+          meta = {}
           meta[:exception] = exception.message
           meta[:backtrace] = exception.backtrace
         end
 
         if JSONAPI.configuration.include_application_backtraces_in_errors
-          meta ||= Hash.new
+          meta ||= {}
           meta[:exception] ||= exception.message
           meta[:application_backtrace] = exception.backtrace.select { |line| line =~ /#{Rails.root}/ }
         end

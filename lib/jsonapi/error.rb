@@ -43,9 +43,9 @@ module JSONAPI
 
     def to_hash
       hash = {}
-      instance_variables.each { |var|
+      instance_variables.each do |var|
         hash[var.to_s.delete('@')] = instance_variable_get(var) unless instance_variable_get(var).nil?
-      }
+      end
       hash
     end
 
@@ -92,9 +92,9 @@ module JSONAPI
 
     def to_hash
       hash = {}
-      instance_variables.each { |var|
+      instance_variables.each do |var|
         hash[var.to_s.delete('@')] = instance_variable_get(var) unless instance_variable_get(var).nil?
-      }
+      end
       hash
     end
   end

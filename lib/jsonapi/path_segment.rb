@@ -14,7 +14,7 @@ module JSONAPI
 
           resource_klass = source_resource_klass.resource_klass_for(last_part)
         end
-        return PathSegment::Relationship.new(relationship: relationship, resource_klass: resource_klass)
+        PathSegment::Relationship.new(relationship: relationship, resource_klass: resource_klass)
       else
         if last_part.blank? && parse_fields
   return PathSegment::Field.new(resource_klass: source_resource_klass, field_name: first_part)

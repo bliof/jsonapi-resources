@@ -245,7 +245,7 @@ class PostsControllerTest < ActionController::TestCase
   end
 
   def test_on_server_error_callback_without_exception
-    callback = Proc.new { @controller.class.instance_variable_set(:@callback_message, 'Sent from block') }
+    callback = proc { @controller.class.instance_variable_set(:@callback_message, 'Sent from block') }
     @controller.class.on_server_error callback
     @controller.class.instance_variable_set(:@callback_message, 'none')
 
@@ -883,7 +883,7 @@ class PostsControllerTest < ActionController::TestCase
   end
 
   def test_on_server_error_callback_without_exception
-    callback = Proc.new { @controller.class.instance_variable_set(:@callback_message, 'Sent from block') }
+    callback = proc { @controller.class.instance_variable_set(:@callback_message, 'Sent from block') }
     @controller.class.on_server_error callback
     @controller.class.instance_variable_set(:@callback_message, 'none')
 
@@ -1605,7 +1605,7 @@ class Api::V5::AuthorsControllerTest < ActionController::TestCase
 end
 
 class BreedsControllerTest < ActionController::TestCase
-  # Note: Breed names go through the TitleValueFormatter
+  # NOTE: Breed names go through the TitleValueFormatter
 
   def test_poro_index
     get :index

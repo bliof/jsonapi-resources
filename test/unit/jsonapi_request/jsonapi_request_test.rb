@@ -12,7 +12,7 @@ class CatResource < JSONAPI::Resource
   filters :name
 
   def self.sortable_fields(context)
-    super(context) << :"mother.name"
+    super << :'mother.name'
   end
 end
 

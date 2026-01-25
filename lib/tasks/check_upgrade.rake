@@ -21,7 +21,7 @@ namespace :jsonapi do
         klasses_with_deprecated.each { |klass| puts "    #{klass}" }
         puts '  The `find_records` method is no longer called by JR. Please review and ensure your functionality is ported over.'
 
-        issues_found = issues_found + klasses_with_deprecated.length
+        issues_found += klasses_with_deprecated.length
       end
 
       klasses_with_deprecated = resource_klasses.select { |klass| klass.methods.include?(:records_for) }
@@ -30,7 +30,7 @@ namespace :jsonapi do
         klasses_with_deprecated.each { |klass| puts "    #{klass}" }
         puts '  The `records_for` method is no longer called by JR. Please review and ensure your functionality is ported over.'
 
-        issues_found = issues_found + klasses_with_deprecated.length
+        issues_found += klasses_with_deprecated.length
       end
 
       klasses_with_deprecated = resource_klasses.select { |klass| klass.methods.include?(:apply_includes) }
@@ -39,10 +39,10 @@ namespace :jsonapi do
         klasses_with_deprecated.each { |klass| puts "    #{klass}" }
         puts '  The `apply_includes` method is no longer called by JR. Please review and ensure your functionality is ported over.'
 
-        issues_found = issues_found + klasses_with_deprecated.length
+        issues_found += klasses_with_deprecated.length
       end
 
-      if issues_found > 0
+      if issues_found.positive?
         puts "Finished inspection. #{issues_found} issues found that may impact upgrading. Please address these issues. "
       else
         puts "Finished inspection with no issues found. Note this is only a cursory check for method overrides that will no \n" \

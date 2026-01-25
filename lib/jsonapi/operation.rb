@@ -27,11 +27,9 @@ module JSONAPI
 
       def _processor_from_resource_type(resource_klass)
         processor = resource_klass.name.gsub(/Resource$/, 'Processor').safe_constantize
-        if processor.nil?
-          processor = JSONAPI.configuration.default_processor_klass
-        end
+        processor = JSONAPI.configuration.default_processor_klass if processor.nil?
 
-        return processor
+        processor
       end
     end
   end

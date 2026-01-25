@@ -37,7 +37,7 @@ class ReflectUpdateRelationshipsBenchmark < IntegrationBenchmark
     assert_equal 3, post_object.tags.collect(&:id).length
   end
 
-  # ToDo: Cleanup fixtures and session so benchmarks are consistent without an order dependence.
+  # TODO: Cleanup fixtures and session so benchmarks are consistent without an order dependence.
 
   # def bench_update_relationship
   #   reflect = ENV['REFLECT']

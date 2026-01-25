@@ -10,8 +10,7 @@ class ArPostResource < JSONAPI::Resource
 end
 
 class ActiveRelationResourceTest < ActiveSupport::TestCase
-  def setup
-  end
+  def setup; end
 
   def test_find_fragments_no_attributes
     filters = {}

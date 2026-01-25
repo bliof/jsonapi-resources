@@ -17,18 +17,18 @@ module JSONAPI
 
     def self.parser
       lambda do |body|
-        begin
+        
           data = JSON.parse(body)
-          fail JSONAPI::Exceptions::InvalidRequestFormat.new unless data.is_a?(Hash)
+          raise JSONAPI::Exceptions::InvalidRequestFormat unless data.is_a?(Hash)
             data.with_indifferent_access
           
             
           
         rescue JSON::ParserError => e
           { _parser_exception: JSONAPI::Exceptions::BadRequest.new(e.to_s) }
-        rescue => e
+        rescue StandardError => e
           { _parser_exception: e }
-        end
+        
       end
     end
   end

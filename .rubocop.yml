@@ -13,6 +13,9 @@ AllCops:
 plugins:
   - rubocop-minitest
 
+Style/Documentation:
+  Enabled: false
+
 Style/GlobalVars:
   Exclude:
     - test/**/*

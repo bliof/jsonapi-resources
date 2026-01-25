@@ -61,7 +61,7 @@ class RequestTest < ActionDispatch::IntegrationTest
     assert_equal 3, json_response['data'].size
   end
 
-  # ToDo: change filter to return results
+  # TODO: change filter to return results
   def test_relationship_filters_nested
     assert_cacheable_jsonapi_get '/posts?filter[comments.author.name]=Lazy Author&filter[comments.tags.name]=whiny'
     assert_jsonapi_response 200
@@ -577,7 +577,7 @@ class RequestTest < ActionDispatch::IntegrationTest
 
   def test_getting_different_resources_when_sti
     assert_cacheable_jsonapi_get '/vehicles'
-    types = json_response['data'].map { |r| r['type'] }.to_set
+    types = json_response['data'].to_set { |r| r['type'] }
 
     assert_equal types, Set['cars', 'boats']
   end

@@ -92,9 +92,7 @@ module JSONAPI
       scopes = module_scopes_from_class(primary_resource_klass)
 
       begin
-        unless scopes.empty?
-          "#{scopes.first.to_s.camelize}::Engine".safe_constantize
-        end
+        "#{scopes.first.to_s.camelize}::Engine".safe_constantize unless scopes.empty?
 
       # :nocov:
       rescue LoadError => _e
@@ -109,15 +107,15 @@ module JSONAPI
 
     def formatted_module_path_from_class(klass)
       scopes = if @engine
-                 module_scopes_from_class(klass)[1..-1]
+                 module_scopes_from_class(klass)[1..]
                else
                  module_scopes_from_class(klass)
                end
 
-      unless scopes.empty?
-        "/#{scopes.map { |scope| format_route(scope.to_s.underscore) }.compact.join('/')}/"
-      else
+      if scopes.empty?
         '/'
+      else
+        "/#{scopes.map { |scope| format_route(scope.to_s.underscore) }.compact.join('/')}/"
       end
     end
 

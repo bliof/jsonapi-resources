@@ -41,7 +41,7 @@ module JSONAPI
         serializer_config_key = serializer.config_key(resource_klass).gsub('/', '_')
         context_json = resource_klass.attribute_caching_context(context).to_json
         context_b64 = JSONAPI.configuration.resource_cache_digest_function.call(context_json)
-        context_key = "ATTR-CTX-#{context_b64.gsub("/", "_")}"
+        context_key = "ATTR-CTX-#{context_b64.gsub('/', '_')}"
 
         if resource_klass.caching?
           cache_ids = @resource_klasses[resource_klass].map do |(k, v)|
@@ -60,7 +60,7 @@ module JSONAPI
             )
           )
         else
-          @resource_klasses[resource_klass].keys.each do |k|
+          @resource_klasses[resource_klass].each_key do |k|
             if @resource_klasses[resource_klass][k][:resource].nil?
               missed_resource_ids[resource_klass] << k
             else
@@ -71,7 +71,9 @@ module JSONAPI
       end
 
       if lookups.any?
-        raise "You've declared some Resources as caching without providing a caching store" if JSONAPI.configuration.resource_cache.nil?
+        if JSONAPI.configuration.resource_cache.nil?
+          raise "You've declared some Resources as caching without providing a caching store"
+        end
 
         # Step Two execute the cache lookup
         found_resources = CachedResponseFragment.lookup(lookups, context)
@@ -118,7 +120,7 @@ module JSONAPI
             serializer_config_key = serializer.config_key(resource_klass).gsub('/', '_')
             context_json = resource_klass.attribute_caching_context(context).to_json
             context_b64 = JSONAPI.configuration.resource_cache_digest_function.call(context_json)
-            context_key = "ATTR-CTX-#{context_b64.gsub("/", "_")}"
+            context_key = "ATTR-CTX-#{context_b64.gsub('/', '_')}"
 
             writes.push(CachedResponseFragment::Write.new(
                           resource_klass,
@@ -156,7 +158,9 @@ module JSONAPI
     private
 
     def report_stats(stats)
-      return unless JSONAPI.configuration.resource_cache_usage_report_function || JSONAPI.configuration.resource_cache.nil?
+      unless JSONAPI.configuration.resource_cache_usage_report_function || JSONAPI.configuration.resource_cache.nil?
+        return
+      end
 
       stats.each_pair do |resource_klass, stat|
         JSONAPI.configuration.resource_cache_usage_report_function.call(

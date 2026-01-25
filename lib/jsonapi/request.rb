@@ -10,7 +10,7 @@ module JSONAPI
       @params = params
       if params
         controller_path = params.fetch(:controller, '')
-        @controller_module_path = controller_path.include?('/') ? controller_path.rpartition('/').first + '/' : ''
+        @controller_module_path = controller_path.include?('/') ? "#{controller_path.rpartition('/').first}/" : ''
       else
         @controller_module_path = ''
       end
@@ -171,7 +171,7 @@ module JSONAPI
 
       # Extract the fields for each type from the fields parameters
       unless fields.is_a?(ActionController::Parameters)
-  fail JSONAPI::Exceptions::InvalidFieldFormat.new(error_object_overrides)
+  raise JSONAPI::Exceptions::InvalidFieldFormat, error_object_overrides
 end
         fields.each do |field, value|
           if value.is_a?(Array)
@@ -191,23 +191,21 @@ end
         underscored_type = unformat_key(type)
         validated_fields[type] = []
         begin
-          if type != format_key(type)
-            fail JSONAPI::Exceptions::InvalidResource.new(type, error_object_overrides)
-          end
+          raise JSONAPI::Exceptions::InvalidResource.new(type, error_object_overrides) if type != format_key(type)
 
           type_resource = Resource.resource_klass_for(resource_klass.module_path + underscored_type.to_s)
         rescue NameError
-          fail JSONAPI::Exceptions::InvalidResource.new(type, error_object_overrides)
+          raise JSONAPI::Exceptions::InvalidResource.new(type, error_object_overrides)
         end
 
-        fail JSONAPI::Exceptions::InvalidResource.new(type, error_object_overrides) if type_resource.nil?
+        raise JSONAPI::Exceptions::InvalidResource.new(type, error_object_overrides) if type_resource.nil?
           
         
-          fail JSONAPI::Exceptions::InvalidField.new(type, 'nil', error_object_overrides) if values.nil?
+          raise JSONAPI::Exceptions::InvalidField.new(type, 'nil', error_object_overrides) if values.nil?
             valid_fields = type_resource.fields.collect { |key| format_key(key) }
             values.each do |field|
               unless valid_fields.include?(field)
-  fail JSONAPI::Exceptions::InvalidField.new(type, field, error_object_overrides)
+  raise JSONAPI::Exceptions::InvalidField.new(type, field, error_object_overrides)
 end
                 validated_fields[type].push unformat_key(field)
               
@@ -228,10 +226,10 @@ end
 
       relationship = resource_klass._relationship(relationship_name)
       unless relationship && format_key(relationship_name) == include_parts.first
-  fail JSONAPI::Exceptions::InvalidInclude.new(format_key(resource_klass._type), include_parts.first)
+  raise JSONAPI::Exceptions::InvalidInclude.new(format_key(resource_klass._type), include_parts.first)
 end
         unless relationship.allow_include?(context)
-          fail JSONAPI::Exceptions::InvalidInclude.new(format_key(resource_klass._type), include_parts.first)
+          raise JSONAPI::Exceptions::InvalidInclude.new(format_key(resource_klass._type), include_parts.first)
         end
 
         return if include_parts.last.empty?
@@ -250,7 +248,7 @@ end
       begin
         included_resources += raw_include.is_a?(Array) ? raw_include : CSV.parse_line(raw_include) || []
       rescue CSV::MalformedCSVError
-        fail JSONAPI::Exceptions::InvalidInclude.new(format_key(resource_klass._type), raw_include)
+        raise JSONAPI::Exceptions::InvalidInclude.new(format_key(resource_klass._type), raw_include)
       end
 
       begin
@@ -259,10 +257,10 @@ end
           unformat_key(included_resource).to_s
         end
 
-        return JSONAPI::IncludeDirectives.new(resource_klass, result)
+        JSONAPI::IncludeDirectives.new(resource_klass, result)
       rescue JSONAPI::Exceptions::InvalidInclude => e
         @errors.concat(e.errors)
-        return {}
+        {}
       end
     end
 
@@ -283,13 +281,11 @@ end
         return {}
       end
 
-      unless JSONAPI.configuration.allow_filter
-        fail JSONAPI::Exceptions::ParameterNotAllowed.new(:filter)
-      end
+      raise JSONAPI::Exceptions::ParameterNotAllowed, :filter unless JSONAPI.configuration.allow_filter
 
       filters.each do |key, value|
         filter = unformat_key(key)
-        fail JSONAPI::Exceptions::FilterNotAllowed.new(key) unless resource_klass._allowed_filter?(filter)
+        raise JSONAPI::Exceptions::FilterNotAllowed, key unless resource_klass._allowed_filter?(filter)
           parsed_filters[filter] = value
         
           
@@ -302,9 +298,7 @@ end
     def parse_sort_criteria(resource_klass, sort_criteria)
       return unless sort_criteria.present?
 
-      unless JSONAPI.configuration.allow_sort
-        fail JSONAPI::Exceptions::ParameterNotAllowed.new(:sort)
-      end
+      raise JSONAPI::Exceptions::ParameterNotAllowed, :sort unless JSONAPI.configuration.allow_sort
 
       if sort_criteria.is_a?(Array)
         sorts = sort_criteria
@@ -313,13 +307,13 @@ end
           raw = URI.decode_www_form_component(sort_criteria)
           sorts = CSV.parse_line(raw)
         rescue CSV::MalformedCSVError
-          fail JSONAPI::Exceptions::InvalidSortCriteria.new(format_key(resource_klass._type), raw)
+          raise JSONAPI::Exceptions::InvalidSortCriteria.new(format_key(resource_klass._type), raw)
         end
       end
 
       @sort_criteria = sorts.collect do |sort|
         if sort.start_with?('-')
-          criteria = { field: unformat_key(sort[1..-1]).to_s }
+          criteria = { field: unformat_key(sort[1..]).to_s }
           criteria[:direction] = :desc
         else
           criteria = { field: unformat_key(sort).to_s }
@@ -335,7 +329,7 @@ end
       sort_field = sort_criteria[:field]
 
       return if resource_klass.sortable_field?(sort_field.to_sym, context)
-        fail JSONAPI::Exceptions::InvalidSortCriteria.new(format_key(resource_klass._type), sort_field)
+        raise JSONAPI::Exceptions::InvalidSortCriteria.new(format_key(resource_klass._type), sort_field)
       
     end
 

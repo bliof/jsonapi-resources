@@ -101,7 +101,7 @@ end
 module ClearRawPostHeader
   def process(action, **args)
     @request.delete_header 'RAW_POST_DATA'
-    super action, **args
+    super
   end
 end
 
@@ -121,20 +121,18 @@ module ActionController
         if query_string_keys.include?(key)
           non_path_parameters[key] = value
         else
-          if value.is_a?(Array)
-            value = value.map(&:to_param)
+          value = if value.is_a?(Array)
+            value.map(&:to_param)
           else
-            value = value.to_param
-          end
+            value.to_param
+                  end
 
           path_parameters[key] = value
         end
       end
 
       if get?
-        if self.query_string.blank?
-          self.query_string = non_path_parameters.to_query
-        end
+        self.query_string = non_path_parameters.to_query if query_string.blank?
       else
         if ENCODER.should_multipart?(non_path_parameters)
           self.content_type = ENCODER.content_type
@@ -176,12 +174,12 @@ module ActionController
   end
 end
 
-def assert_query_count(expected, msg = nil, &block)
+def assert_query_count(expected, msg = nil, &)
   @queries = []
   callback = lambda { |_, _, _, _, payload|
     @queries.push payload[:sql]
   }
-  ActiveSupport::Notifications.subscribed(callback, 'sql.active_record', &block)
+  ActiveSupport::Notifications.subscribed(callback, 'sql.active_record', &)
 
   show_queries unless expected == @queries.size
 
@@ -189,12 +187,12 @@ def assert_query_count(expected, msg = nil, &block)
   @queries = nil
 end
 
-def track_queries(&block)
+def track_queries(&)
   @queries = []
   callback = lambda { |_, _, _, _, payload|
     @queries.push payload[:sql]
   }
-  ActiveSupport::Notifications.subscribed(callback, 'sql.active_record', &block)
+  ActiveSupport::Notifications.subscribed(callback, 'sql.active_record', &)
 
   show_queries
   @queries = nil
@@ -207,9 +205,7 @@ def show_queries
 end
 
 # Initialize TestApp for Rails < 7.1 (for Rails 7.1+ it was already initialized before rails/test_help)
-unless Rails::VERSION::MAJOR >= 8 || (Rails::VERSION::MAJOR == 7 && Rails::VERSION::MINOR >= 1)
-  TestApp.initialize!
-end
+TestApp.initialize! unless Rails::VERSION::MAJOR >= 8 || (Rails::VERSION::MAJOR == 7 && Rails::VERSION::MINOR >= 1)
 
 require File.expand_path('fixtures/active_record', __dir__)
 
@@ -509,7 +505,11 @@ class ActionDispatch::IntegrationTest
   def assert_jsonapi_response(expected_status, msg = nil)
     assert_equal JSONAPI::MEDIA_TYPE, response.media_type
     if status != expected_status && status >= 400
-      pp json_response rescue nil
+      begin
+        pp json_response
+      rescue StandardError
+        nil
+      end
     end
 
     assert_equal expected_status, status, msg
@@ -560,7 +560,7 @@ class ActionController::TestCase
     assert_nil JSONAPI.configuration.resource_cache
 
     normal_queries = []
-    normal_query_callback = lambda { |_, _, _, _, payload| normal_queries.push payload[:sql] }
+    normal_query_callback = ->(_, _, _, _, payload) { normal_queries.push payload[:sql] }
     ActiveSupport::Notifications.subscribed(normal_query_callback, 'sql.active_record') do
       get action, **args
     end
@@ -607,7 +607,11 @@ class ActionController::TestCase
         end
 
         if response.status != non_caching_status
-          pp json_response rescue nil
+          begin
+            pp json_response
+          rescue StandardError
+            nil
+          end
         end
 
         assert_equal(
@@ -628,27 +632,24 @@ class ActionController::TestCase
         )
       end
 
-      if mode == :all
-        if %i[index show show_related_resource show_related_resources].include?(action)
-          if ar_resource_klass && response.status == 200 && json_response['data'].try(:size).try(:>, 0)
-            assert_operator(
-              cache_activity[:warmup][:total][:misses],
-              :>,
-              0,
-              "Cache (mode: #{mode}) warmup response with non-empty data must cause cache misses"
-            )
-          end
+      next unless mode == :all
+      if %i[index show show_related_resource show_related_resources].include?(action) && ar_resource_klass && response.status == 200 && json_response['data'].try(:size).try(:>, 0)
+          assert_operator(
+            cache_activity[:warmup][:total][:misses],
+            :>,
+            0,
+            "Cache (mode: #{mode}) warmup response with non-empty data must cause cache misses"
+          )
         end
 
-        assert_equal 0, cache_activity[:lookup][:total][:misses],
-                     "Cache (mode: #{mode}) lookup response must not cause any cache misses"
-        assert_operator(
-          cache_activity[:lookup][:total][:hits],
-          :>=,
-          cache_activity[:warmup][:total][:misses],
-          "Cache (mode: #{mode}) lookup response must use cache entries created by warmup"
-        )
-      end
+      assert_equal 0, cache_activity[:lookup][:total][:misses],
+                   "Cache (mode: #{mode}) lookup response must not cause any cache misses"
+      assert_operator(
+        cache_activity[:lookup][:total][:hits],
+        :>=,
+        cache_activity[:warmup][:total][:misses],
+        "Cache (mode: #{mode}) lookup response must use cache entries created by warmup"
+      )
     end
 
     @queries = orig_queries
@@ -664,7 +665,7 @@ class ActionController::TestCase
       err['meta'].delete('backtrace') if err.key?('meta')
       err['meta'].delete('application_backtrace') if err.key?('meta')
     end
-    return r
+    r
   end
 end
 
@@ -714,7 +715,7 @@ end
 class TitleValueFormatter < JSONAPI::ValueFormatter
   class << self
     def format(raw_value)
-      super(raw_value).titlecase
+      super.titlecase
     end
 
     def unformat(value)

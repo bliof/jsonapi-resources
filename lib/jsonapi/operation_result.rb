@@ -2,11 +2,7 @@
 
 module JSONAPI
   class OperationResult
-    attr_accessor :code
-    attr_accessor :meta
-    attr_accessor :links
-    attr_accessor :options
-    attr_accessor :warnings
+    attr_accessor :code, :meta, :links, :options, :warnings
 
     def initialize(code, options = {})
       @code = Rack::Utils.status_code(code)

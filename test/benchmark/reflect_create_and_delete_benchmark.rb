@@ -45,7 +45,7 @@ class ReflectCreateAndDeleteBenchmark < IntegrationBenchmark
     assert_equal 0, post_object.comments.collect(&:id).length
   end
 
-  # ToDo: Cleanup fixtures and session so benchmarks are consistent without an order dependence.
+  # TODO: Cleanup fixtures and session so benchmarks are consistent without an order dependence.
 
   # def bench_create_and_delete
   #   reflect = ENV['REFLECT']

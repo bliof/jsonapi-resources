@@ -73,22 +73,22 @@ module JSONAPI
     # @param [Lookup[]] lookups
     # @return [Hash<Class<Resource>, Hash<ID, CachedResourceFragment>>]
     def self.lookup(lookups, context)
-      type_to_klass = lookups.map { |l| [l.type, l.resource_klass] }.to_h
+      type_to_klass = lookups.to_h { |l| [l.type, l.resource_klass] }
 
       keys = lookups.map(&:keys).flatten(1)
 
       hits = JSONAPI.configuration.resource_cache.read_multi(*keys).reject { |_, v| v.nil? }
 
-      return keys.inject({}) do |hash, key|
+      keys.inject({}) do |hash, key|
         (type, id, _, _) = key
         resource_klass = type_to_klass[type]
         hash[resource_klass] ||= {}
 
-        if hits.key?(key)
-          hash[resource_klass][id] = self.from_cache_value(resource_klass, context, hits[key])
+        hash[resource_klass][id] = if hits.key?(key)
+          from_cache_value(resource_klass, context, hits[key])
         else
-          hash[resource_klass][id] = nil
-        end
+          nil
+                                   end
 
         hash
       end
@@ -98,7 +98,7 @@ module JSONAPI
     def self.write(writes)
       key_values = writes.map(&:to_key_value)
 
-      to_write = key_values.map { |(k, v)| [k, v.to_cache_value] }.to_h
+      to_write = key_values.to_h { |k, v| [k, v.to_cache_value] }
 
       if JSONAPI.configuration.resource_cache.respond_to? :write_multi
         JSONAPI.configuration.resource_cache.write_multi(to_write)

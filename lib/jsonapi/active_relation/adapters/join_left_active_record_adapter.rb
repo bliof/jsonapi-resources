@@ -17,12 +17,10 @@ module JSONAPI
           end
         end
 
-        alias_method :join_left, :joins_left
+        alias join_left joins_left
       end
 
-      if defined?(ActiveRecord)
-        ActiveRecord::Base.extend JoinLeftActiveRecordAdapter
-      end
+      ActiveRecord::Base.extend JoinLeftActiveRecordAdapter if defined?(ActiveRecord)
     end
   end
 end

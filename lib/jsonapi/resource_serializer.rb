@@ -73,11 +73,11 @@ module JSONAPI
         end
       end
 
-      fail 'Too many primary objects for show' if (primary_objects.count > 1)
+      raise 'Too many primary objects for show' if primary_objects.count > 1
 
       primary_hash = { 'data' => primary_objects[0] }
 
-      primary_hash['included'] = included_objects if included_objects.size > 0
+      primary_hash['included'] = included_objects if included_objects.size.positive?
       primary_hash
     end
 
@@ -99,20 +99,20 @@ module JSONAPI
 
       primary_hash = { 'data' => primary_objects }
 
-      primary_hash['included'] = included_objects if included_objects.size > 0
+      primary_hash['included'] = included_objects if included_objects.size.positive?
       primary_hash
     end
 
     def serialize_related_resource_set_to_hash_plural(resource_set, _source_resource)
-      return serialize_resource_set_to_hash_plural(resource_set)
+      serialize_resource_set_to_hash_plural(resource_set)
     end
 
     def serialize_to_relationship_hash(source, requested_relationship, resource_ids)
-      if requested_relationship.is_a?(JSONAPI::Relationship::ToOne)
-        data = to_one_linkage(resource_ids[0])
+      data = if requested_relationship.is_a?(JSONAPI::Relationship::ToOne)
+        to_one_linkage(resource_ids[0])
       else
-        data = to_many_linkage(resource_ids)
-      end
+        to_many_linkage(resource_ids)
+             end
 
       rel_hash = { 'data': data }
 
@@ -136,7 +136,7 @@ module JSONAPI
 
     def config_key(resource_klass)
       @_config_keys.fetch resource_klass do
-        desc = self.config_description(resource_klass).map(&:inspect).join(',')
+        desc = config_description(resource_klass).map(&:inspect).join(',')
         key = JSONAPI.configuration.resource_cache_digest_function.call(desc)
         @_config_keys[resource_klass] = "SRLZ-#{key}"
       end
@@ -177,7 +177,7 @@ module JSONAPI
 
         obj_hash['meta'] = source.meta_json if source.meta_json
       else
-        # TODO Should this maybe be using @id_formatter instead, for consistency?
+        # TODO: Should this maybe be using @id_formatter instead, for consistency?
         id_format = source.class._attribute_options(:id)[:format]
         # protect against ids that were declared as an attribute, but did not have a format set.
         id_format = 'id' if id_format == :default
@@ -207,7 +207,7 @@ module JSONAPI
       @_supplying_attribute_fields.fetch resource_klass do
         attrs = Set.new(resource_klass._attributes.keys.map(&:to_sym))
         cur = resource_klass
-        while !cur.root? # do not traverse beyond the first root resource
+        until cur.root? # do not traverse beyond the first root resource
           if @fields.key?(cur._type)
             attrs &= @fields[cur._type]
             break
@@ -222,7 +222,7 @@ module JSONAPI
       @_supplying_relationship_fields.fetch resource_klass do
         relationships = Set.new(resource_klass._relationships.keys.map(&:to_sym))
         cur = resource_klass
-        while !cur.root? # do not traverse beyond the first root resource
+        until cur.root? # do not traverse beyond the first root resource
           if @fields.key?(cur._type)
             relationships &= @fields[cur._type]
             break
@@ -257,9 +257,7 @@ module JSONAPI
 
     def links_hash(source)
       links = custom_links_hash(source)
-      if !links.key?('self') && !source.class.exclude_link?(:self)
-        links['self'] = link_builder.self_link(source)
-      end
+      links['self'] = link_builder.self_link(source) if !links.key?('self') && !source.class.exclude_link?(:self)
       links.compact
     end
 
@@ -269,24 +267,23 @@ module JSONAPI
     end
 
     def relationships_hash(source, fetchable_fields, relationship_data)
-      relationships = source.class._relationships.select { |k, _v| fetchable_fields.include?(k) }
+      relationships = source.class._relationships.slice(*fetchable_fields)
       field_set = supplying_relationship_fields(source.class) & relationships.keys
 
       relationships.each_with_object({}) do |(name, relationship), hash|
         include_data = false
-        if field_set.include?(name)
-          if relationship_data[name]
-            include_data = true
-            if relationship.is_a?(JSONAPI::Relationship::ToOne)
-              rids = relationship_data[name].first
-            else
-              rids = relationship_data[name]
-            end
-          end
-
-          ro = relationship_object(source, relationship, rids, include_data)
-          hash[format_key(name)] = ro unless ro.blank?
+        next unless field_set.include?(name)
+        if relationship_data[name]
+          include_data = true
+          rids = if relationship.is_a?(JSONAPI::Relationship::ToOne)
+            relationship_data[name].first
+          else
+            relationship_data[name]
+                 end
         end
+
+        ro = relationship_object(source, relationship, rids, include_data)
+        hash[format_key(name)] = ro unless ro.blank?
       end
     end
 
@@ -294,37 +291,32 @@ module JSONAPI
       relationships = {}
 
       source.relationships.try(:each_pair) do |k, v|
-        if fetchable_fields.include?(unformat_key(k).to_sym)
-          relationships[k.to_sym] = v
-        end
+        relationships[k.to_sym] = v if fetchable_fields.include?(unformat_key(k).to_sym)
       end
 
-      field_set = supplying_relationship_fields(source.resource_klass).collect { |k|
+      field_set = supplying_relationship_fields(source.resource_klass).collect do |k|
         format_key(k).to_sym
-      } & relationships.keys
+      end & relationships.keys
 
       relationships.each_with_object({}) do |(name, relationship), hash|
-        if field_set.include?(name)
+        next unless field_set.include?(name)
 
-          relationship_name = unformat_key(name).to_sym
-          relationship_klass = source.resource_klass._relationships[relationship_name]
+        relationship_name = unformat_key(name).to_sym
+        relationship_klass = source.resource_klass._relationships[relationship_name]
 
-          if relationship_klass.is_a?(JSONAPI::Relationship::ToOne)
-            # include_linkage = @always_include_to_one_linkage_data | relationship_klass.always_include_linkage_data
-            if relationship_data[relationship_name]
-              rids = relationship_data[relationship_name].first
-              relationship['data'] = to_one_linkage(rids)
-            end
-          else
-            # include_linkage = relationship_klass.always_include_linkage_data
-            if relationship_data[relationship_name]
-              rids = relationship_data[relationship_name]
-              relationship['data'] = to_many_linkage(rids)
-            end
+        if relationship_klass.is_a?(JSONAPI::Relationship::ToOne)
+          # include_linkage = @always_include_to_one_linkage_data | relationship_klass.always_include_linkage_data
+          if relationship_data[relationship_name]
+            rids = relationship_data[relationship_name].first
+            relationship['data'] = to_one_linkage(rids)
           end
-
-          hash[format_key(name)] = relationship
+        elsif relationship_data[relationship_name]
+          # include_linkage = relationship_klass.always_include_linkage_data
+          rids = relationship_data[relationship_name]
+            relationship['data'] = to_many_linkage(rids)
         end
+
+        hash[format_key(name)] = relationship
       end
     end
 
@@ -349,9 +341,7 @@ module JSONAPI
       rids&.each do |details|
         id = details.id
         type = details.resource_klass.try(:_type)
-        if type && id
-          linkage.append({ 'type' => format_key(type), 'id' => @id_formatter.format(id) })
-        end
+        linkage.append({ 'type' => format_key(type), 'id' => @id_formatter.format(id) }) if type && id
       end
 
       linkage
@@ -398,7 +388,7 @@ module JSONAPI
         base_url: options.fetch(:base_url, ''),
         primary_resource_klass: primary_resource_klass,
         route_formatter: options.fetch(:route_formatter, JSONAPI.configuration.route_formatter),
-        url_helpers: options.fetch(:url_helpers, options[:controller]),
+        url_helpers: options.fetch(:url_helpers, options[:controller])
       )
     end
   end

@@ -11,7 +11,7 @@ module JSONAPI
       base.extend ClassMethods
       base.cattr_reader :server_error_callbacks
       base.include ActiveSupport::Callbacks
-      base.define_callbacks :process_operations, terminator: ->(target, result) {
+      base.define_callbacks :process_operations, terminator: lambda { |target, result|
         result.lambda? && result.call == false
       }
     end
@@ -46,7 +46,7 @@ module JSONAPI
         run_callbacks :process_operations do
           execute_request
         end
-      rescue => e
+      rescue StandardError => e
         handle_exceptions(e)
       end
       render_response_document
@@ -61,9 +61,9 @@ module JSONAPI
         params,
         context: context,
         key_formatter: key_formatter,
-        server_error_callbacks: (self.class.server_error_callbacks || [])
+        server_error_callbacks: self.class.server_error_callbacks || []
       )
-      fail JSONAPI::Exceptions::Errors.new(@jsonapi_request.errors) if @jsonapi_request.errors.any?
+      raise JSONAPI::Exceptions::Errors, @jsonapi_request.errors if @jsonapi_request.errors.any?
     end
 
     def execute_request
@@ -109,7 +109,7 @@ module JSONAPI
 
     def verify_accept_header
       return if valid_accept_media_type?
-        fail JSONAPI::Exceptions::NotAcceptableError.new(request.accept)
+        raise JSONAPI::Exceptions::NotAcceptableError, request.accept
       
     end
 
@@ -117,7 +117,7 @@ module JSONAPI
       media_types = media_types_for('Accept')
 
       media_types.blank? || media_types.any? do |media_type|
-        (media_type == JSONAPI::MEDIA_TYPE || media_type.start_with?(ALL_MEDIA_TYPES))
+        media_type == JSONAPI::MEDIA_TYPE || media_type.start_with?(ALL_MEDIA_TYPES)
       end
     end
 
@@ -203,9 +203,9 @@ module JSONAPI
         raise e if JSONAPI.configuration.exception_class_allowed?(e)
           
         
-          self.class.server_error_callbacks&.each { |callback|
+          self.class.server_error_callbacks&.each do |callback|
               safe_run_callback(callback, e)
-            }
+            end
 
           # Store exception for other middlewares
           request.env['action_dispatch.exception'] ||= e
@@ -220,26 +220,24 @@ module JSONAPI
     end
 
     def safe_run_callback(callback, error)
-      begin
+      
         callback.call(error)
-      rescue => e
+      rescue StandardError => e
         Rails.logger.error { "Error in error handling callback: #{e.message} #{e.backtrace.join("\n")}" }
         internal_server_error = JSONAPI::Exceptions::InternalServerError.new(e)
-        return JSONAPI::ErrorsOperationResult.new(internal_server_error.errors[0].code, internal_server_error.errors)
-      end
+        JSONAPI::ErrorsOperationResult.new(internal_server_error.errors[0].code, internal_server_error.errors)
+      
     end
 
     module ClassMethods
       def on_server_error(*args, &callback_block)
         callbacks ||= []
 
-        if callback_block
-          callbacks << callback_block
-        end
+        callbacks << callback_block if callback_block
 
         method_callbacks = args.map do |method|
-          ->(error) do
-            if self.respond_to? method
+          lambda do |error|
+            if respond_to? method
               send(method, error)
             else
               Rails.logger.warn("#{method} not defined on #{self}, skipping error callback")
@@ -247,7 +245,7 @@ module JSONAPI
           end
         end.compact
         callbacks += method_callbacks
-        self.class_variable_set :@@server_error_callbacks, callbacks
+        class_variable_set :@@server_error_callbacks, callbacks
       end
     end
   end

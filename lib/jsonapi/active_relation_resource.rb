@@ -126,9 +126,7 @@ module JSONAPI
         pluck_fields = [sql_field_with_alias(resource_table_alias, resource_klass._primary_key)]
 
         cache_field = attribute_to_model_field(:_cache_field) if options[:cache]
-        if cache_field
-          pluck_fields << sql_field_with_alias(resource_table_alias, cache_field[:name])
-        end
+        pluck_fields << sql_field_with_alias(resource_table_alias, cache_field[:name]) if cache_field
 
         linkage_fields = []
 
@@ -342,9 +340,7 @@ module JSONAPI
           end
         end
 
-        if relationship.use_related_resource_records_for_joins
-          records = records.merge(self.records(options))
-        end
+        records = records.merge(self.records(options)) if relationship.use_related_resource_records_for_joins
 
         records
       end
@@ -353,15 +349,15 @@ module JSONAPI
         records = relationship.parent_resource.records_for_source_to_related(options)
         strategy = relationship.options[:apply_join]
 
-        if strategy
-          records = call_method_or_proc(strategy, records, relationship, resource_type, join_type, options)
+        records = if strategy
+          call_method_or_proc(strategy, records, relationship, resource_type, join_type, options)
         else
-          records = apply_join(records: records,
+          apply_join(records: records,
                                relationship: relationship,
                                resource_type: resource_type,
                                join_type: join_type,
                                options: options)
-        end
+                  end
 
         records
       end
@@ -389,7 +385,7 @@ module JSONAPI
 
       def find_record_by_key(key, options = {})
         record = apply_request_settings_to_records(records: records(options), primary_keys: key, options: options).first
-        fail JSONAPI::Exceptions::RecordNotFound.new(key) if record.nil?
+        raise JSONAPI::Exceptions::RecordNotFound, key if record.nil?
 
         record
       end
@@ -437,9 +433,7 @@ module JSONAPI
         ]
 
         cache_field = resource_klass.attribute_to_model_field(:_cache_field) if options[:cache]
-        if cache_field
-          pluck_fields << sql_field_with_alias(resource_table_alias, cache_field[:name])
-        end
+        pluck_fields << sql_field_with_alias(resource_table_alias, cache_field[:name]) if cache_field
 
         linkage_fields = []
 
@@ -512,12 +506,9 @@ module JSONAPI
             attributes_offset += 1
           end
 
-          if connect_source_identity
-            related_relationship = resource_klass._relationships[relationship.inverse_relationship]
-            if related_relationship
-              fragments[rid].add_related_identity(related_relationship.name, source_rid)
-            end
-          end
+          next unless connect_source_identity
+          related_relationship = resource_klass._relationships[relationship.inverse_relationship]
+          fragments[rid].add_related_identity(related_relationship.name, source_rid) if related_relationship
         end
 
         fragments
@@ -551,7 +542,7 @@ module JSONAPI
 
         paginator = options[:paginator]
 
-        # Note: We will sort by the source table. Without using unions we can't sort on a polymorphic relationship
+        # NOTE: We will sort by the source table. Without using unions we can't sort on a polymorphic relationship
         # in any manner that makes sense
         records = apply_request_settings_to_records(records: records_for_source_to_related(options),
                                                     resource_klass: resource_klass,
@@ -580,7 +571,7 @@ module JSONAPI
         attributes = options.fetch(:attributes, [])
 
         # Add resource specific fields
-        if resource_types.nil? || resource_types.length == 0
+        if resource_types.nil? || resource_types.length.zero?
           # :nocov:
           warn 'No resource types found for polymorphic relationship.'
           # :nocov:
@@ -608,7 +599,7 @@ module JSONAPI
             end
 
             model_offset = relation_index
-            model_fields.each do |_k, v|
+            model_fields.each_value do |v|
               pluck_fields << Arel.sql(concat_table_field(table_alias, v[:name]).to_s)
               relation_index += 1
             end
@@ -658,46 +649,41 @@ module JSONAPI
         related_fragments = {}
 
         rows.each do |row|
-          unless row[1].nil? || row[2].nil?
-            related_klass = resource_klass_for(row[2])
+          next if row[1].nil? || row[2].nil?
+          related_klass = resource_klass_for(row[2])
 
-            rid = JSONAPI::ResourceIdentity.new(related_klass, row[1])
-            related_fragments[rid] ||= JSONAPI::ResourceFragment.new(rid)
+          rid = JSONAPI::ResourceIdentity.new(related_klass, row[1])
+          related_fragments[rid] ||= JSONAPI::ResourceFragment.new(rid)
 
-            source_rid = JSONAPI::ResourceIdentity.new(self, row[0])
-            related_fragments[rid].add_related_from(source_rid)
+          source_rid = JSONAPI::ResourceIdentity.new(self, row[0])
+          related_fragments[rid].add_related_from(source_rid)
 
-            if connect_source_identity
-              related_relationship = related_klass._relationships[relationship.inverse_relationship]
-              if related_relationship
-                related_fragments[rid].add_related_identity(related_relationship.name, source_rid)
-              end
+          if connect_source_identity
+            related_relationship = related_klass._relationships[relationship.inverse_relationship]
+            related_fragments[rid].add_related_identity(related_relationship.name, source_rid) if related_relationship
+          end
+
+          relation_position = relation_positions[row[2].underscore.pluralize]
+          model_fields = relation_position[:model_fields]
+          cache_field = relation_position[:cache_field]
+          cache_offset = relation_position[:cache_offset]
+          field_offset = relation_position[:field_offset]
+
+          related_fragments[rid].cache = cast_to_attribute_type(row[cache_offset], cache_field[:type]) if cache_field
+
+          if attributes.length.positive?
+            model_fields.each_with_index do |k, idx|
+              related_fragments[rid].add_attribute(k[0], cast_to_attribute_type(row[idx + field_offset], k[1][:type]))
             end
+          end
 
-            relation_position = relation_positions[row[2].underscore.pluralize]
-            model_fields = relation_position[:model_fields]
-            cache_field = relation_position[:cache_field]
-            cache_offset = relation_position[:cache_offset]
-            field_offset = relation_position[:field_offset]
-
-            if cache_field
-              related_fragments[rid].cache = cast_to_attribute_type(row[cache_offset], cache_field[:type])
-            end
-
-            if attributes.length > 0
-              model_fields.each_with_index do |k, idx|
-                related_fragments[rid].add_attribute(k[0], cast_to_attribute_type(row[idx + field_offset], k[1][:type]))
-              end
-            end
-
-            linkage_fields.each_with_index do |linkage_field_details, idx|
-              relationship = linkage_field_details[:relationship]
-              related_fragments[rid].initialize_related(relationship.name)
-              related_id = row[linkage_offset + idx]
-              if related_id
-                related_rid = JSONAPI::ResourceIdentity.new(linkage_field_details[:resource_klass], related_id)
-                related_fragments[rid].add_related_identity(relationship.name, related_rid)
-              end
+          linkage_fields.each_with_index do |linkage_field_details, idx|
+            relationship = linkage_field_details[:relationship]
+            related_fragments[rid].initialize_related(relationship.name)
+            related_id = row[linkage_offset + idx]
+            if related_id
+              related_rid = JSONAPI::ResourceIdentity.new(linkage_field_details[:resource_klass], related_id)
+              related_fragments[rid].add_related_identity(relationship.name, related_rid)
             end
           end
         end
@@ -718,13 +704,9 @@ module JSONAPI
 
         records = resource_klass.apply_joins(records, join_manager, options)
 
-        if primary_keys
-          records = records.where(_primary_key => primary_keys)
-        end
+        records = records.where(_primary_key => primary_keys) if primary_keys
 
-        unless filters.empty?
-          records = resource_klass.filter_records(records, filters, options)
-        end
+        records = resource_klass.filter_records(records, filters, options) unless filters.empty?
 
         if sort_primary
           records = records.order(_primary_key => :asc)
@@ -733,9 +715,7 @@ module JSONAPI
           records = resource_klass.sort_records(records, order_options, options)
         end
 
-        if paginator
-          records = resource_klass.apply_pagination(records, paginator, order_options)
-        end
+        records = resource_klass.apply_pagination(records, paginator, order_options) if paginator
 
         records
       end
@@ -802,7 +782,7 @@ module JSONAPI
         if _polymorphic
           warn 'Sorting is not supported on polymorphic relationships'
         else
-          super(sort_params)
+          super
         end
       end
 
@@ -819,14 +799,12 @@ module JSONAPI
             field.to_s
           end
           # :nocov:
-        else
-          if quoted
-            "#{quote(table)}.#{quote(field)}"
+        elsif quoted
+          "#{quote(table)}.#{quote(field)}"
           else
             # :nocov:
             "#{table.to_s}.#{field.to_s}"
             # :nocov:
-          end
         end
       end
 
@@ -843,14 +821,12 @@ module JSONAPI
             field.to_s
           end
           # :nocov:
-        else
-          if quoted
-            # :nocov:
+        elsif quoted
+          # :nocov:
             quote("#{table.to_s}_#{field.to_s}")
             # :nocov:
           else
             "#{table.to_s}_#{field.to_s}"
-          end
         end
       end
 
@@ -876,14 +852,14 @@ module JSONAPI
           join_details = join_manager.join_details[path.last_relationship]
           table_alias = join_details[:alias]
         else
-          table_alias = self._table_name
+          table_alias = _table_name
         end
 
         concat_table_field(table_alias, field_segment.delegated_field_name)
       end
 
       def apply_filter(records, filter, value, options = {})
-        strategy = _allowed_filters.fetch(filter.to_sym, Hash.new)[:apply]
+        strategy = _allowed_filters.fetch(filter.to_sym, {})[:apply]
 
         if strategy
           records = call_method_or_proc(strategy, records, value, options)

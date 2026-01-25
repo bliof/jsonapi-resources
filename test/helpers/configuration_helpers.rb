@@ -3,12 +3,12 @@
 module Helpers
   module ConfigurationHelpers
     def with_jsonapi_config(new_config_options)
-      original_config = JSONAPI.configuration.dup # TODO should be a deep dup
+      original_config = JSONAPI.configuration.dup # TODO: should be a deep dup
       begin
         new_config_options.each do |k, v|
           JSONAPI.configuration.send(:"#{k}=", v)
         end
-        return yield
+        yield
       ensure
         JSONAPI.configuration = original_config
       end
@@ -19,7 +19,7 @@ module Helpers
       new_config_options = {
         resource_cache: cache,
         default_caching: true,
-        resource_cache_usage_report_function: Proc.new do |name, hits, misses|
+        resource_cache_usage_report_function: proc do |name, hits, misses|
           [name.to_sym, :total].each do |key|
             results[key] ||= { hits: 0, misses: 0 }
             results[key][:hits] += hits
@@ -29,15 +29,13 @@ module Helpers
       }
 
       with_jsonapi_config(new_config_options) do
-        if classes == :all or (classes.is_a?(Hash) && classes.keys == [:except])
+        if (classes == :all) || (classes.is_a?(Hash) && classes.keys == [:except])
           resource_classes = ObjectSpace.each_object(Class).select do |klass|
             if klass < JSONAPI::BasicResource
               # Not using Resource#_model_class to avoid tripping the warning early, which could
               # cause ResourceTest#test_nil_model_class to fail.
               model_class = klass._model_name.to_s.safe_constantize
-              if model_class&.respond_to?(:arel_table)
-                next true
-              end
+              next true if model_class&.respond_to?(:arel_table)
             end
             next false
           end
@@ -52,12 +50,12 @@ module Helpers
           classes = resource_classes
         end
 
-        begin
+        
           yield
-        end
+        
       end
 
-      return results
+      results
     end
   end
 end

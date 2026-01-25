@@ -12,11 +12,11 @@ module JSONAPI
       end
 
       def cached
-        return FormatterWrapperCache.new(self)
+        FormatterWrapperCache.new(self)
       end
 
       def uncached
-        return self
+        self
       end
 
       def formatter_for(format)
@@ -52,11 +52,11 @@ module JSONAPI
   class ValueFormatter < Formatter
     class << self
       def format(raw_value)
-        super(raw_value)
+        super
       end
 
       def unformat(value)
-        super(value)
+        super
       end
 
       def value_formatter_for(type)
@@ -88,7 +88,7 @@ module JSONAPI
     end
 
     def uncached
-      return @formatter_klass
+      @formatter_klass
     end
   end
 end
@@ -126,9 +126,9 @@ class DefaultValueFormatter < JSONAPI::ValueFormatter
       case raw_value
       when Date, Time, DateTime, ActiveSupport::TimeWithZone, BigDecimal
         # Use the as_json methods added to various base classes by ActiveSupport
-        return raw_value.as_json
+        raw_value.as_json
       else
-        return raw_value
+        raw_value
       end
     end
   end

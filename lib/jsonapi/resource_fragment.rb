@@ -17,7 +17,7 @@ module JSONAPI
 
     attr_accessor :primary, :cache
 
-    alias :cache_field :cache # ToDo: Rename one or the other
+    alias cache_field cache # TODO: Rename one or the other
 
     def initialize(identity, resource: nil, cache: nil, primary: false)
       @identity = identity

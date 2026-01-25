@@ -4,7 +4,7 @@ begin
   require 'bundler/inline'
   require 'bundler'
 rescue LoadError => e
-  STDERR.puts 'Bundler version 1.10 or later is required. Please update your Bundler'
+  warn 'Bundler version 1.10 or later is required. Please update your Bundler'
   raise e
 end
 
@@ -30,15 +30,13 @@ end
 require 'active_record'
 
 class NullLogger < Logger
-  def initialize(*_args)
-  end
+  def initialize(*_args); end
 
-  def add(*_args, &_block)
-  end
+  def add(*_args, &_block); end
 end
 
 ActiveRecord::Base.establish_connection(adapter: 'sqlite3', database: ':memory:')
-ActiveRecord::Base.logger = ENV['SILENT'] ? NullLogger.new : Logger.new(STDOUT)
+ActiveRecord::Base.logger = ENV['SILENT'] ? NullLogger.new : Logger.new($stdout)
 ActiveRecord::Migration.verbose = !ENV['SILENT']
 
 ActiveRecord::Schema.define do
@@ -72,7 +70,7 @@ end
 
 class TestApp < Rails::Application
   config.root = File.dirname(__FILE__)
-  config.logger = ENV['SILENT'] ? NullLogger.new : Logger.new(STDOUT)
+  config.logger = ENV['SILENT'] ? NullLogger.new : Logger.new($stdout)
   Rails.logger = config.logger
 
   secrets.secret_token = 'secret_token'

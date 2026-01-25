@@ -3,7 +3,7 @@
 begin
   require 'bundler/inline'
 rescue LoadError => e
-  STDERR.puts 'Bundler version 1.10 or later is required. Please update your Bundler'
+  warn 'Bundler version 1.10 or later is required. Please update your Bundler'
   raise e
 end
 
@@ -25,7 +25,7 @@ end
 require 'active_record'
 
 ActiveRecord::Base.establish_connection(adapter: 'sqlite3', database: ':memory:')
-ActiveRecord::Base.logger = Logger.new(STDOUT)
+ActiveRecord::Base.logger = Logger.new($stdout)
 
 ActiveRecord::Schema.define do
   # Add your schema here
@@ -58,7 +58,7 @@ end
 
 class TestApp < Rails::Application
   config.root = File.dirname(__FILE__)
-  config.logger = Logger.new(STDOUT)
+  config.logger = Logger.new($stdout)
   Rails.logger = config.logger
 
   secrets.secret_token = 'secret_token'

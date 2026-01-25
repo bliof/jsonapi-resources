@@ -2,14 +2,8 @@
 
 module JSONAPI
   class Relationship
-    attr_reader :acts_as_set, :foreign_key, :options, :name,
-                :class_name, :polymorphic, :always_include_optional_linkage_data,
-                :parent_resource, :eager_load_on_include, :custom_methods,
-                :inverse_relationship, :allow_include, :use_related_resource_records_for_joins
-
-    attr_writer :allow_include
-
-    attr_accessor :_routed, :_warned_missing_route
+    attr_accessor :allow_include, :_routed, :_warned_missing_route
+    attr_reader :acts_as_set, :foreign_key, :options, :name, :class_name, :polymorphic, :always_include_optional_linkage_data, :parent_resource, :eager_load_on_include, :custom_methods, :inverse_relationship, :use_related_resource_records_for_joins
 
     def initialize(name, options = {})
       @name = name.to_s
@@ -45,8 +39,8 @@ module JSONAPI
       @custom_methods = options.fetch(:custom_methods, {})
     end
 
-    alias_method :polymorphic?, :polymorphic
-    alias_method :parent_resource_klass, :parent_resource
+    alias polymorphic? polymorphic
+    alias parent_resource_klass parent_resource
 
     def primary_key
       # :nocov:
@@ -69,10 +63,9 @@ module JSONAPI
         ObjectSpace.each_object do |klass|
           next unless Module === klass
 
-          if ActiveRecord::Base > klass
-            klass.reflect_on_all_associations(:has_many).select { |r| r.options[:as] }.each do |reflection|
-              (hash[reflection.options[:as]] ||= []) << klass.name.underscore
-            end
+          next unless klass < ActiveRecord::Base
+          klass.reflect_on_all_associations(:has_many).select { |r| r.options[:as] }.each do |reflection|
+            (hash[reflection.options[:as]] ||= []) << klass.name.underscore
           end
         end
       end
@@ -123,7 +116,7 @@ module JSONAPI
       when Array
         @_exclude_links = exclude.collect(&:to_sym)
       else
-        fail 'Invalid exclude_links'
+        raise 'Invalid exclude_links'
       end
     end
 
@@ -165,7 +158,7 @@ module JSONAPI
       end
 
       def include_optional_linkage_data?
-        @always_include_optional_linkage_data || JSONAPI::configuration.always_include_to_one_linkage_data
+        @always_include_optional_linkage_data || JSONAPI.configuration.always_include_to_one_linkage_data
       end
 
       def allow_include?(context = nil)
@@ -176,7 +169,7 @@ module JSONAPI
                    end
 
         if !!strategy == strategy # check for boolean
-          return strategy
+          strategy
         elsif strategy.is_a?(Symbol) || strategy.is_a?(String)
           parent_resource.send(strategy, context)
         else
@@ -206,7 +199,7 @@ module JSONAPI
 
       def include_optional_linkage_data?
         # :nocov:
-        @always_include_optional_linkage_data || JSONAPI::configuration.always_include_to_many_linkage_data
+        @always_include_optional_linkage_data || JSONAPI.configuration.always_include_to_many_linkage_data
         # :nocov:
       end
 
@@ -218,7 +211,7 @@ module JSONAPI
                    end
 
         if !!strategy == strategy # check for boolean
-          return strategy
+          strategy
         elsif strategy.is_a?(Symbol) || strategy.is_a?(String)
           parent_resource.send(strategy, context)
         else

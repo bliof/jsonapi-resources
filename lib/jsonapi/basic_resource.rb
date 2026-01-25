@@ -57,7 +57,7 @@ module JSONAPI
         subclass.immutable(true)
         subclass.caching(_caching)
         subclass.cache_field(_cache_field) if @_cache_field
-        subclass.singleton(singleton?, (_singleton_options.dup || {}))
+        subclass.singleton(singleton?, _singleton_options.dup || {})
         subclass.exclude_links(_exclude_links)
         subclass.paginator(@_paginator)
         subclass._attributes = (_attributes || {}).dup
@@ -79,9 +79,7 @@ module JSONAPI
         type = subclass.name.demodulize.sub(/Resource$/, '').underscore
         subclass._type = type.pluralize.to_sym
 
-        unless subclass._attributes[:id]
-          subclass.attribute :id, format: :id, readonly: true
-        end
+        subclass.attribute :id, format: :id, readonly: true unless subclass._attributes[:id]
 
         check_reserved_resource_name(subclass._type, subclass.name)
 
@@ -114,7 +112,7 @@ module JSONAPI
         resource_name = _resource_name_from_type(type_with_module)
         resource = resource_name.safe_constantize if resource_name
         if resource.nil?
-          fail NameError, "JSONAPI: Could not find resource '#{type}'. (Class #{resource_name} not found)"
+          raise NameError, "JSONAPI: Could not find resource '#{type}'. (Class #{resource_name} not found)"
         end
 
         resource
@@ -203,7 +201,7 @@ module JSONAPI
                 when :many
                   Relationship::ToMany
                 else
-                  fail ArgumentError.new('to: must be either :one or :many')
+                  raise ArgumentError, 'to: must be either :one or :many'
                 end
         _add_relationship(klass, *attrs, options.except(:to))
       end
@@ -226,13 +224,13 @@ module JSONAPI
       end
 
       def model_hint(model: _model_name, resource: _type)
-        resource_type = ((resource.is_a?(Class)) && (resource < JSONAPI::BasicResource)) ? resource._type : resource.to_s
+        resource_type = resource.is_a?(Class) && (resource < JSONAPI::BasicResource) ? resource._type : resource.to_s
 
         _model_hints[model.to_s.gsub('::', '/').underscore] = resource_type.to_s
       end
 
       def singleton(*attrs)
-        @_singleton = (!!attrs[0] == attrs[0]) ? attrs[0] : true
+        @_singleton = !!attrs[0] == attrs[0] ? attrs[0] : true
         @_singleton_options = attrs.extract_options!
       end
 
@@ -253,7 +251,7 @@ module JSONAPI
       end
 
       def sort(sorting, options = {})
-        self._allowed_sort[sorting.to_sym] = options
+        _allowed_sort[sorting.to_sym] = options
       end
 
       def sorts(*args)
@@ -316,25 +314,23 @@ module JSONAPI
           end
         end
 
-        strategy = _allowed_filters.fetch(filter, Hash.new)[:verify]
+        strategy = _allowed_filters.fetch(filter, {})[:verify]
 
         if strategy
           values = call_method_or_proc(strategy, filter_values, context)
           [filter, values]
-        else
-          if is_filter_relationship?(filter)
-            verify_relationship_filter(filter, filter_values, context)
+        elsif is_filter_relationship?(filter)
+          verify_relationship_filter(filter, filter_values, context)
           else
             verify_custom_filter(filter, filter_values, context)
-          end
         end
       end
 
-      def call_method_or_proc(strategy, *args)
+      def call_method_or_proc(strategy, *)
         if strategy.is_a?(Symbol) || strategy.is_a?(String)
-          send(strategy, *args)
+          send(strategy, *)
         else
-          strategy.call(*args)
+          strategy.call(*)
         end
       end
 
@@ -389,12 +385,12 @@ end
         else
           key_type.call(key, context)
         end
-      rescue
+      rescue StandardError
         raise JSONAPI::Exceptions::InvalidFieldValue.new(:id, key)
       end
 
       def verify_keys(keys, context = nil)
-        return keys.collect do |key|
+        keys.collect do |key|
           verify_key(key, context)
         end
       end
@@ -432,7 +428,7 @@ end
         else
           return @_model_name.to_s if defined?(@_model_name)
 
-          class_name = self.name
+          class_name = name
           return '' if class_name.nil?
 
           @_model_name = class_name.demodulize.sub(/Resource$/, '')
@@ -484,9 +480,7 @@ end
         @_paginator = paginator
       end
 
-      def _polymorphic
-        @_polymorphic
-      end
+      attr_reader :_polymorphic
 
       def polymorphic(polymorphic = true)
         @_polymorphic = polymorphic
@@ -497,10 +491,9 @@ end
           ObjectSpace.each_object do |klass|
             next unless Module === klass
 
-            if klass < ActiveRecord::Base
-              klass.reflect_on_all_associations(:has_many).select { |r| r.options[:as] }.each do |reflection|
-                (hash[reflection.options[:as]] ||= []) << klass.name.underscore
-              end
+            next unless klass < ActiveRecord::Base
+            klass.reflect_on_all_associations(:has_many).select { |r| r.options[:as] }.each do |reflection|
+              (hash[reflection.options[:as]] ||= []) << klass.name.underscore
             end
           end
         end
@@ -552,7 +545,7 @@ end
         when Array
           exclude.collect(&:to_sym)
         else
-          fail 'Invalid exclude_links'
+          raise 'Invalid exclude_links'
         end
       end
 
@@ -602,7 +595,7 @@ end
 
         @model_class = model_name.to_s.safe_constantize
         if @model_class.nil?
-          warn "[MODEL NOT FOUND] Model could not be found for #{self.name}. If this is a base Resource declare it as abstract."
+          warn "[MODEL NOT FOUND] Model could not be found for #{name}. If this is a base Resource declare it as abstract."
         end
 
         @model_class
@@ -620,7 +613,7 @@ end
         if name == 'JSONAPI::Resource'
           ''
         else
-          name =~ /::[^:]+\Z/ ? ($`.freeze.gsub('::', '/') + '/').underscore : ''
+          name =~ /::[^:]+\Z/ ? "#{$`.freeze.gsub('::', '/')}/".underscore : ''
         end
       end
 
@@ -684,7 +677,7 @@ end
       def check_reserved_resource_name(type, name)
         return unless %i[ids types hrefs links].include?(type)
           warn "[NAME COLLISION] `#{name}` is a reserved resource name."
-          return
+          nil
         
       end
 

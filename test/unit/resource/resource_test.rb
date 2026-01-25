@@ -16,7 +16,7 @@ class PostWithBadAfterSave < ActiveRecord::Base
 
   def do_some_after_save_stuff
     errors.add(:base, 'Boom! Error added in after_save callback.')
-    raise ActiveRecord::RecordInvalid.new(self)
+    raise ActiveRecord::RecordInvalid, self
   end
 end
 
@@ -324,7 +324,7 @@ class ResourceTest < ActiveSupport::TestCase
     end
   end
 
-  # ToDo: Implement relationship pagination
+  # TODO: Implement relationship pagination
   #
   # def test_to_many_relationship_pagination
   #   post_resource = PostResource.new(Post.find(1), nil)
@@ -418,7 +418,7 @@ class ResourceTest < ActiveSupport::TestCase
 
   def test_key_type_proc
     FelineResource.instance_eval do
-      key_type ->(key, context) {
+      key_type lambda { |key, context|
         return key if key.nil?
 
         unless key.to_s.match(/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/)

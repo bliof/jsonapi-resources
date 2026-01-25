@@ -54,7 +54,7 @@ module JSONAPI
         links = top_level_links
         hash.merge!('links' => links) unless links.empty?
 
-        return hash
+        hash
       
     end
 
@@ -81,7 +81,7 @@ module JSONAPI
         code = status.to_i
         max_status = code if max_status < code
       end
-      return (max_status / 100).floor * 100
+      (max_status / 100).floor * 100
       # :nocov:
     end
 
