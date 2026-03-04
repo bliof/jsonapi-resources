@@ -178,26 +178,34 @@ module JSONAPI
         rows.each do |row|
           rid = JSONAPI::ResourceIdentity.new(resource_klass, pluck_fields.length == 1 ? row : row[0])
 
-          fragments[rid] ||= JSONAPI::ResourceFragment.new(rid)
+          if (fragment = fragments[rid])
+            new_fragment = false
+          else
+            fragment = fragments[rid] = JSONAPI::ResourceFragment.new(rid)
+            new_fragment = true
+          end
+
           attributes_offset = 1
 
-          if cache_field
-            fragments[rid].cache = cast_to_attribute_type(row[1], cache_field[:type])
-            attributes_offset += 1
-          end
-
-          linkage_fields.each do |linkage_field_details|
-            fragments[rid].initialize_related(linkage_field_details[:relationship_name])
-            related_id = row[attributes_offset]
-            if related_id
-              related_rid = JSONAPI::ResourceIdentity.new(linkage_field_details[:resource_klass], related_id)
-              fragments[rid].add_related_identity(linkage_field_details[:relationship_name], related_rid)
+          if new_fragment
+            if cache_field
+              fragment.cache = cast_to_attribute_type(row[1], cache_field[:type])
+              attributes_offset += 1
             end
-            attributes_offset += 1
-          end
 
-          model_fields.each_with_index do |k, idx|
-            fragments[rid].attributes[k[0]] = cast_to_attribute_type(row[idx + attributes_offset], k[1][:type])
+            linkage_fields.each do |linkage_field_details|
+              fragment.initialize_related(linkage_field_details[:relationship_name])
+              related_id = row[attributes_offset]
+              if related_id
+                related_rid = JSONAPI::ResourceIdentity.new(linkage_field_details[:resource_klass], related_id)
+                fragment.add_related_identity(linkage_field_details[:relationship_name], related_rid)
+              end
+              attributes_offset += 1
+            end
+
+            model_fields.each_with_index do |k, idx|
+              fragment.attributes[k[0]] = cast_to_attribute_type(row[idx + attributes_offset], k[1][:type])
+            end
           end
         end
 
@@ -476,30 +484,40 @@ module JSONAPI
         rows.each do |row|
           rid = JSONAPI::ResourceIdentity.new(resource_klass, row[1])
 
-          fragments[rid] ||= JSONAPI::ResourceFragment.new(rid)
+          if (fragment = fragments[rid])
+            new_fragment = false
+          else
+            fragment = fragments[rid] = JSONAPI::ResourceFragment.new(rid)
+            new_fragment = true
+          end
 
           attributes_offset = 2
 
-          if cache_field
-            fragments[rid].cache = cast_to_attribute_type(row[attributes_offset], cache_field[:type])
-            attributes_offset += 1
-          end
+          if new_fragment
+            if cache_field
+              fragment.cache = cast_to_attribute_type(row[attributes_offset], cache_field[:type])
+              attributes_offset += 1
+            end
 
-          model_fields.each_with_index do |k, idx|
-            fragments[rid].add_attribute(k[0], cast_to_attribute_type(row[idx + attributes_offset], k[1][:type]))
-            attributes_offset += 1
+            model_fields.each do |name, field_info|
+              fragment.add_attribute(name, cast_to_attribute_type(row[attributes_offset], field_info[:type]))
+              attributes_offset += 1
+            end
+          else
+            attributes_offset += (cache_field ? 1 : 0) + model_fields.length
           end
 
           source_rid = JSONAPI::ResourceIdentity.new(self, row[0])
-
-          fragments[rid].add_related_from(source_rid)
+          fragment.add_related_from(source_rid)
 
           linkage_fields.each do |linkage_field|
-            fragments[rid].initialize_related(linkage_field[:relationship_name])
-            related_id = row[attributes_offset]
-            if related_id
-              related_rid = JSONAPI::ResourceIdentity.new(linkage_field[:resource_klass], related_id)
-              fragments[rid].add_related_identity(linkage_field[:relationship_name], related_rid)
+            if new_fragment
+              fragment.initialize_related(linkage_field[:relationship_name])
+              related_id = row[attributes_offset]
+              if related_id
+                related_rid = JSONAPI::ResourceIdentity.new(linkage_field[:resource_klass], related_id)
+                fragment.add_related_identity(linkage_field[:relationship_name], related_rid)
+              end
             end
             attributes_offset += 1
           end
@@ -507,7 +525,7 @@ module JSONAPI
           next unless connect_source_identity
 
           related_relationship = resource_klass._relationships[relationship.inverse_relationship]
-          fragments[rid].add_related_identity(related_relationship.name, source_rid) if related_relationship
+          fragment.add_related_identity(related_relationship.name, source_rid) if related_relationship
         end
 
         fragments
@@ -653,15 +671,23 @@ module JSONAPI
           related_klass = resource_klass_for(row[2])
 
           rid = JSONAPI::ResourceIdentity.new(related_klass, row[1])
-          related_fragments[rid] ||= JSONAPI::ResourceFragment.new(rid)
+
+          if (fragment = related_fragments[rid])
+            new_fragment = false
+          else
+            fragment = related_fragments[rid] = JSONAPI::ResourceFragment.new(rid)
+            new_fragment = true
+          end
 
           source_rid = JSONAPI::ResourceIdentity.new(self, row[0])
-          related_fragments[rid].add_related_from(source_rid)
+          fragment.add_related_from(source_rid)
 
           if connect_source_identity
             related_relationship = related_klass._relationships[relationship.inverse_relationship]
-            related_fragments[rid].add_related_identity(related_relationship.name, source_rid) if related_relationship
+            fragment.add_related_identity(related_relationship.name, source_rid) if related_relationship
           end
+
+          next unless new_fragment
 
           relation_position = relation_positions[row[2].underscore.pluralize]
           model_fields = relation_position[:model_fields]
@@ -669,21 +695,21 @@ module JSONAPI
           cache_offset = relation_position[:cache_offset]
           field_offset = relation_position[:field_offset]
 
-          related_fragments[rid].cache = cast_to_attribute_type(row[cache_offset], cache_field[:type]) if cache_field
+          fragment.cache = cast_to_attribute_type(row[cache_offset], cache_field[:type]) if cache_field
 
           if attributes.length.positive?
             model_fields.each_with_index do |k, idx|
-              related_fragments[rid].add_attribute(k[0], cast_to_attribute_type(row[idx + field_offset], k[1][:type]))
+              fragment.add_attribute(k[0], cast_to_attribute_type(row[idx + field_offset], k[1][:type]))
             end
           end
 
           linkage_fields.each_with_index do |linkage_field_details, idx|
             relationship = linkage_field_details[:relationship]
-            related_fragments[rid].initialize_related(relationship.name)
+            fragment.initialize_related(relationship.name)
             related_id = row[linkage_offset + idx]
             if related_id
               related_rid = JSONAPI::ResourceIdentity.new(linkage_field_details[:resource_klass], related_id)
-              related_fragments[rid].add_related_identity(relationship.name, related_rid)
+              fragment.add_related_identity(relationship.name, related_rid)
             end
           end
         end
