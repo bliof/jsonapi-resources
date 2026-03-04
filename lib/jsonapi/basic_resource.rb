@@ -487,14 +487,7 @@ module JSONAPI
       end
 
       def _polymorphic_types
-        @poly_hash ||= {}.tap do |hash|
-          ActiveRecord::Base.descendants.each do |klass|
-            klass.reflect_on_all_associations(:has_many).select { |r| r.options[:as] }.each do |reflection|
-              (hash[reflection.options[:as]] ||= []) << klass.name.underscore
-            end
-          end
-        end
-        @poly_hash[_polymorphic_name.to_sym]
+        JSONAPI.polymorphic_types(_polymorphic_name)
       end
 
       def _polymorphic_resource_klasses

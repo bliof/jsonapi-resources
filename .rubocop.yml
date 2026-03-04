@@ -38,3 +38,7 @@ Style/DocumentDynamicEvalDefinition:
 Style/ClassAndModuleChildren:
   Exclude:
     - test/**/*
+
+Style/OneClassPerFile:
+  Exclude:
+    - test/**/*
