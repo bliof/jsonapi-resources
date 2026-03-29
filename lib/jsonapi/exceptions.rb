@@ -115,7 +115,7 @@ module JSONAPI
                              title: I18n.translate('jsonapi-resources.exceptions.unsupported_media_type.title',
                                                    default: 'Unsupported media type'),
                              detail: I18n.translate('jsonapi-resources.exceptions.unsupported_media_type.detail',
-                                                    default: "All requests that create or update must use the '#{JSONAPI::MEDIA_TYPE}' Content-Type. This request specified '#{media_type}'.",
+                                                    default: "All requests must use the '#{JSONAPI::MEDIA_TYPE}' Content-Type. This request specified '#{media_type}'.",
                                                     needed_media_type: JSONAPI::MEDIA_TYPE,
                                                     media_type: media_type))]
       end
@@ -526,17 +526,6 @@ module JSONAPI
 
       def general_error?(attr_key)
         attr_key.to_sym == :base && !resource_class._has_attribute?(attr_key)
-      end
-    end
-
-    class SaveFailed < Error
-      def errors
-        [create_error_object(code: JSONAPI::SAVE_FAILED,
-                             status: :unprocessable_content,
-                             title: I18n.translate('jsonapi-resources.exceptions.save_failed.title',
-                                                   default: 'Save failed or was cancelled'),
-                             detail: I18n.translate('jsonapi-resources.exceptions.save_failed.detail',
-                                                    default: 'Save failed or was cancelled'))]
       end
     end
 

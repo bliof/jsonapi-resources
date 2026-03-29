@@ -462,14 +462,18 @@ class Response < ActiveRecord::Base
   end
 end
 
-class Response::SingleTextbox < Response
-  has_one :paragraph, class_name: 'ResponseText::Paragraph', foreign_key: :response_id
+class Response
+  class SingleTextbox < Response
+    has_one :paragraph, class_name: 'ResponseText::Paragraph', foreign_key: :response_id
+  end
 end
 
 class ResponseText < ActiveRecord::Base
 end
 
-class ResponseText::Paragraph < ResponseText
+class ResponseText
+  class Paragraph < ResponseText
+  end
 end
 
 class Person < ActiveRecord::Base
@@ -2510,7 +2514,11 @@ class WidgetResource < JSONAPI::Resource
 end
 
 # CustomProcessors
-class Api::V4::BookProcessor < JSONAPI::Processor
+module Api
+  module V4
+    class BookProcessor < JSONAPI::Processor
+    end
+  end
 end
 
 class PostProcessor < JSONAPI::Processor

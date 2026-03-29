@@ -11,6 +11,7 @@ gem 'minitest-spec-rails'
 gem 'pg'
 gem 'pry'
 gem 'rake'
+gem 'rdoc', '< 6.3.0'
 gem 'rubocop'
 gem 'rubocop-minitest'
 gem 'rubocop-rake'
@@ -23,7 +24,7 @@ case version
 when 'master'
   gem 'railties', { git: 'https://github.com/rails/rails.git' }
 when 'default'
-  gem 'railties', '>= 8.0'
+  gem 'railties', '~> 7.1.0'
 else
   gem 'railties', "~> #{version}"
 end

@@ -1270,146 +1270,154 @@ class BooksControllerTest < ActionController::TestCase
   end
 end
 
-class Api::V5::PostsControllerTest < ActionController::TestCase
-  def test_show_post_no_relationship_routes_exludes_relationships
-    assert_cacheable_get :show, params: { id: '1' }
-    assert_response :success
-    assert_nil json_response['data']['relationships']
-  end
+module Api
+  module V5
+    class PostsControllerTest < ActionController::TestCase
+      def test_show_post_no_relationship_routes_exludes_relationships
+        assert_cacheable_get :show, params: { id: '1' }
+        assert_response :success
+        assert_nil json_response['data']['relationships']
+      end
 
-  def test_exclude_resource_links
-    assert_cacheable_get :show, params: { id: '1' }
-    assert_response :success
-    assert_nil json_response['data']['relationships']
-    assert_equal 1, json_response['data']['links'].length
+      def test_exclude_resource_links
+        assert_cacheable_get :show, params: { id: '1' }
+        assert_response :success
+        assert_nil json_response['data']['relationships']
+        assert_equal 1, json_response['data']['links'].length
 
-    Api::V5::PostResource.exclude_links :default
+        Api::V5::PostResource.exclude_links :default
 
-    assert_cacheable_get :show, params: { id: '1' }
-    assert_response :success
-    assert_nil json_response['data']['relationships']
-    assert_nil json_response['data']['links']
+        assert_cacheable_get :show, params: { id: '1' }
+        assert_response :success
+        assert_nil json_response['data']['relationships']
+        assert_nil json_response['data']['links']
 
-    Api::V5::PostResource.exclude_links [:self]
+        Api::V5::PostResource.exclude_links [:self]
 
-    assert_cacheable_get :show, params: { id: '1' }
-    assert_response :success
-    assert_nil json_response['data']['relationships']
-    assert_nil json_response['data']['links']
+        assert_cacheable_get :show, params: { id: '1' }
+        assert_response :success
+        assert_nil json_response['data']['relationships']
+        assert_nil json_response['data']['links']
 
-    Api::V5::PostResource.exclude_links :none
+        Api::V5::PostResource.exclude_links :none
 
-    assert_cacheable_get :show, params: { id: '1' }
-    assert_response :success
-    assert_nil json_response['data']['relationships']
-    assert_equal 1, json_response['data']['links'].length
-  ensure
-    Api::V5::PostResource.exclude_links :none
-  end
+        assert_cacheable_get :show, params: { id: '1' }
+        assert_response :success
+        assert_nil json_response['data']['relationships']
+        assert_equal 1, json_response['data']['links'].length
+      ensure
+        Api::V5::PostResource.exclude_links :none
+      end
 
-  def test_show_post_no_relationship_route_include
-    get :show, params: { id: '1', include: 'author' }
+      def test_show_post_no_relationship_route_include
+        get :show, params: { id: '1', include: 'author' }
 
-    assert_response :success
-    assert_equal '1001', json_response['data']['relationships']['author']['data']['id']
-    assert_nil json_response['data']['relationships']['tags']
-    assert_equal '1001', json_response['included'][0]['id']
-    assert_equal 'people', json_response['included'][0]['type']
-    assert_equal 'joe@xyz.fake', json_response['included'][0]['attributes']['email']
+        assert_response :success
+        assert_equal '1001', json_response['data']['relationships']['author']['data']['id']
+        assert_nil json_response['data']['relationships']['tags']
+        assert_equal '1001', json_response['included'][0]['id']
+        assert_equal 'people', json_response['included'][0]['type']
+        assert_equal 'joe@xyz.fake', json_response['included'][0]['attributes']['email']
+      end
+    end
   end
 end
 
-class Api::V5::AuthorsControllerTest < ActionController::TestCase
-  def test_get_person_as_author
-    assert_cacheable_get :index, params: { filter: { id: '1001' } }
-    assert_response :success
-    assert_equal 1, json_response['data'].size
-    assert_equal '1001', json_response['data'][0]['id']
-    assert_equal 'authors', json_response['data'][0]['type']
-    assert_equal 'Joe Author', json_response['data'][0]['attributes']['name']
-    assert_nil json_response['data'][0]['attributes']['email']
-  end
-
-  def test_show_person_as_author
-    assert_cacheable_get :show, params: { id: '1001' }
-    assert_response :success
-    assert_equal '1001', json_response['data']['id']
-    assert_equal 'authors', json_response['data']['type']
-    assert_equal 'Joe Author', json_response['data']['attributes']['name']
-    assert_nil json_response['data']['attributes']['email']
-  end
-
-  def test_get_person_as_author_by_name_filter
-    assert_cacheable_get :index, params: { filter: { name: 'thor' } }
-    assert_response :success
-    assert_equal 3, json_response['data'].size
-    assert_equal '1001', json_response['data'][0]['id']
-    assert_equal 'Joe Author', json_response['data'][0]['attributes']['name']
-  end
-
-  def test_meta_serializer_options
-    JSONAPI.configuration.json_key_format = :camelized_key
-
-    Api::V5::AuthorResource.class_eval do
-      def meta(options)
-        {
-          fixed: 'Hardcoded value',
-          computed: "#{self.class._type}: #{options[:serializer].link_builder.self_link(self)}",
-          computed_foo: options[:serialization_options][:foo],
-          options[:serializer].format_key('test_key') => 'test value'
-        }
+module Api
+  module V5
+    class AuthorsControllerTest < ActionController::TestCase
+      def test_get_person_as_author
+        assert_cacheable_get :index, params: { filter: { id: '1001' } }
+        assert_response :success
+        assert_equal 1, json_response['data'].size
+        assert_equal '1001', json_response['data'][0]['id']
+        assert_equal 'authors', json_response['data'][0]['type']
+        assert_equal 'Joe Author', json_response['data'][0]['attributes']['name']
+        assert_nil json_response['data'][0]['attributes']['email']
       end
-    end
 
-    assert_cacheable_get :show, params: { id: '1001' }
-    assert_response :success
-    assert_equal '1001', json_response['data']['id']
-    assert_equal 'Hardcoded value', json_response['data']['meta']['fixed']
-    assert_equal 'authors: http://test.host/api/v5/authors/1001', json_response['data']['meta']['computed']
-    assert_equal 'bar', json_response['data']['meta']['computed_foo']
-    assert_equal 'test value', json_response['data']['meta']['testKey']
-  ensure
-    JSONAPI.configuration.json_key_format = :dasherized_key
-    Api::V5::AuthorResource.class_eval do
-      def meta(_options)
-        # :nocov:
-        {}
-        # :nocov:
+      def test_show_person_as_author
+        assert_cacheable_get :show, params: { id: '1001' }
+        assert_response :success
+        assert_equal '1001', json_response['data']['id']
+        assert_equal 'authors', json_response['data']['type']
+        assert_equal 'Joe Author', json_response['data']['attributes']['name']
+        assert_nil json_response['data']['attributes']['email']
       end
-    end
-  end
 
-  def test_meta_serializer_hash_data
-    JSONAPI.configuration.json_key_format = :camelized_key
-
-    Api::V5::AuthorResource.class_eval do
-      def meta(options)
-        {
-          custom_hash: {
-            fixed: 'Hardcoded value',
-            computed: "#{self.class._type}: #{options[:serializer].link_builder.self_link(self)}",
-            computed_foo: options[:serialization_options][:foo],
-            options[:serializer].format_key('test_key') => 'test value'
-          }
-        }
+      def test_get_person_as_author_by_name_filter
+        assert_cacheable_get :index, params: { filter: { name: 'thor' } }
+        assert_response :success
+        assert_equal 3, json_response['data'].size
+        assert_equal '1001', json_response['data'][0]['id']
+        assert_equal 'Joe Author', json_response['data'][0]['attributes']['name']
       end
-    end
 
-    assert_cacheable_get :show, params: { id: '1001' }
-    assert_response :success
-    assert_equal '1001', json_response['data']['id']
-    assert_equal 'Hardcoded value', json_response['data']['meta']['custom_hash']['fixed']
-    assert_equal 'authors: http://test.host/api/v5/authors/1001',
-                 json_response['data']['meta']['custom_hash']['computed']
-    assert_equal 'bar', json_response['data']['meta']['custom_hash']['computed_foo']
-    assert_equal 'test value', json_response['data']['meta']['custom_hash']['testKey']
-  ensure
-    JSONAPI.configuration.json_key_format = :dasherized_key
-    Api::V5::AuthorResource.class_eval do
-      def meta(_options)
-        # :nocov:
-        {}
-        # :nocov:
+      def test_meta_serializer_options
+        JSONAPI.configuration.json_key_format = :camelized_key
+
+        Api::V5::AuthorResource.class_eval do
+          def meta(options)
+            {
+              fixed: 'Hardcoded value',
+              computed: "#{self.class._type}: #{options[:serializer].link_builder.self_link(self)}",
+              computed_foo: options[:serialization_options][:foo],
+              options[:serializer].format_key('test_key') => 'test value'
+            }
+          end
+        end
+
+        assert_cacheable_get :show, params: { id: '1001' }
+        assert_response :success
+        assert_equal '1001', json_response['data']['id']
+        assert_equal 'Hardcoded value', json_response['data']['meta']['fixed']
+        assert_equal 'authors: http://test.host/api/v5/authors/1001', json_response['data']['meta']['computed']
+        assert_equal 'bar', json_response['data']['meta']['computed_foo']
+        assert_equal 'test value', json_response['data']['meta']['testKey']
+      ensure
+        JSONAPI.configuration.json_key_format = :dasherized_key
+        Api::V5::AuthorResource.class_eval do
+          def meta(_options)
+            # :nocov:
+            {}
+            # :nocov:
+          end
+        end
+      end
+
+      def test_meta_serializer_hash_data
+        JSONAPI.configuration.json_key_format = :camelized_key
+
+        Api::V5::AuthorResource.class_eval do
+          def meta(options)
+            {
+              custom_hash: {
+                fixed: 'Hardcoded value',
+                computed: "#{self.class._type}: #{options[:serializer].link_builder.self_link(self)}",
+                computed_foo: options[:serialization_options][:foo],
+                options[:serializer].format_key('test_key') => 'test value'
+              }
+            }
+          end
+        end
+
+        assert_cacheable_get :show, params: { id: '1001' }
+        assert_response :success
+        assert_equal '1001', json_response['data']['id']
+        assert_equal 'Hardcoded value', json_response['data']['meta']['custom_hash']['fixed']
+        assert_equal 'authors: http://test.host/api/v5/authors/1001',
+                     json_response['data']['meta']['custom_hash']['computed']
+        assert_equal 'bar', json_response['data']['meta']['custom_hash']['computed_foo']
+        assert_equal 'test value', json_response['data']['meta']['custom_hash']['testKey']
+      ensure
+        JSONAPI.configuration.json_key_format = :dasherized_key
+        Api::V5::AuthorResource.class_eval do
+          def meta(_options)
+            # :nocov:
+            {}
+            # :nocov:
+          end
+        end
       end
     end
   end
@@ -1443,44 +1451,52 @@ class BreedsControllerTest < ActionController::TestCase
   end
 end
 
-class Api::V2::PreferencesControllerTest < ActionController::TestCase
-  def test_show_singleton_resource_without_id
-    $test_user = Person.find(1001)
+module Api
+  module V2
+    class PreferencesControllerTest < ActionController::TestCase
+      def test_show_singleton_resource_without_id
+        $test_user = Person.find(1001)
 
-    assert_cacheable_get :show
-    assert_response :success
+        assert_cacheable_get :show
+        assert_response :success
+      end
+    end
   end
 end
 
-class Api::V1::PostsControllerTest < ActionController::TestCase
-  def test_show_post_namespaced
-    assert_cacheable_get :show, params: { id: '1' }
-    assert_response :success
-    assert_equal 'http://test.host/api/v1/posts/1/relationships/writer',
-                 json_response['data']['relationships']['writer']['links']['self']
-  end
+module Api
+  module V1
+    class PostsControllerTest < ActionController::TestCase
+      def test_show_post_namespaced
+        assert_cacheable_get :show, params: { id: '1' }
+        assert_response :success
+        assert_equal 'http://test.host/api/v1/posts/1/relationships/writer',
+                     json_response['data']['relationships']['writer']['links']['self']
+      end
 
-  def test_show_post_namespaced_include
-    assert_cacheable_get :show, params: { id: '1', include: 'writer' }
-    assert_response :success
-    assert_equal '1001', json_response['data']['relationships']['writer']['data']['id']
-    assert_nil json_response['data']['relationships']['tags']
-    assert_equal '1001', json_response['included'][0]['id']
-    assert_equal 'writers', json_response['included'][0]['type']
-    assert_equal 'joe@xyz.fake', json_response['included'][0]['attributes']['email']
-  end
+      def test_show_post_namespaced_include
+        assert_cacheable_get :show, params: { id: '1', include: 'writer' }
+        assert_response :success
+        assert_equal '1001', json_response['data']['relationships']['writer']['data']['id']
+        assert_nil json_response['data']['relationships']['tags']
+        assert_equal '1001', json_response['included'][0]['id']
+        assert_equal 'writers', json_response['included'][0]['type']
+        assert_equal 'joe@xyz.fake', json_response['included'][0]['attributes']['email']
+      end
 
-  def test_index_filter_on_relationship_namespaced
-    assert_cacheable_get :index, params: { filter: { writer: '1001' } }
-    assert_response :success
-    assert_equal 3, json_response['data'].size
-  end
+      def test_index_filter_on_relationship_namespaced
+        assert_cacheable_get :index, params: { filter: { writer: '1001' } }
+        assert_response :success
+        assert_equal 3, json_response['data'].size
+      end
 
-  def test_sorting_desc_namespaced
-    assert_cacheable_get :index, params: { sort: '-title' }
+      def test_sorting_desc_namespaced
+        assert_cacheable_get :index, params: { sort: '-title' }
 
-    assert_response :success
-    assert_equal 'Update This Later - Multiple', json_response['data'][0]['attributes']['title']
+        assert_response :success
+        assert_equal 'Update This Later - Multiple', json_response['data'][0]['attributes']['title']
+      end
+    end
   end
 end
 
@@ -1506,494 +1522,510 @@ class FactsControllerTest < ActionController::TestCase
   end
 end
 
-class Api::V2::BooksControllerTest < ActionController::TestCase
-  def setup
-    JSONAPI.configuration.json_key_format = :dasherized_key
-    $test_user = Person.find(1001)
-  end
+module Api
+  module V2
+    class BooksControllerTest < ActionController::TestCase
+      def setup
+        JSONAPI.configuration.json_key_format = :dasherized_key
+        $test_user = Person.find(1001)
+      end
 
-  def after_teardown
-    Api::V2::BookResource.paginator :offset
-  end
+      def after_teardown
+        Api::V2::BookResource.paginator :offset
+      end
 
-  def test_books_offset_pagination_no_params
-    Api::V2::BookResource.paginator :offset
+      def test_books_offset_pagination_no_params
+        Api::V2::BookResource.paginator :offset
 
-    assert_cacheable_get :index
-    assert_response :success
-    assert_equal 10, json_response['data'].size
-    assert_equal 'Book 0', json_response['data'][0]['attributes']['title']
-  end
+        assert_cacheable_get :index
+        assert_response :success
+        assert_equal 10, json_response['data'].size
+        assert_equal 'Book 0', json_response['data'][0]['attributes']['title']
+      end
 
-  def test_books_record_count_in_meta
-    Api::V2::BookResource.paginator :offset
-    JSONAPI.configuration.top_level_meta_include_record_count = true
+      def test_books_record_count_in_meta
+        Api::V2::BookResource.paginator :offset
+        JSONAPI.configuration.top_level_meta_include_record_count = true
 
-    assert_cacheable_get :index, params: { include: 'book-comments' }
-    JSONAPI.configuration.top_level_meta_include_record_count = false
+        assert_cacheable_get :index, params: { include: 'book-comments' }
+        JSONAPI.configuration.top_level_meta_include_record_count = false
 
-    assert_response :success
-    assert_equal 901, json_response['meta']['record-count']
-    assert_equal 10, json_response['data'].size
-    assert_equal 'Book 0', json_response['data'][0]['attributes']['title']
-  end
+        assert_response :success
+        assert_equal 901, json_response['meta']['record-count']
+        assert_equal 10, json_response['data'].size
+        assert_equal 'Book 0', json_response['data'][0]['attributes']['title']
+      end
 
-  def test_books_page_count_in_meta
-    Api::V2::BookResource.paginator :paged
-    JSONAPI.configuration.top_level_meta_include_page_count = true
+      def test_books_page_count_in_meta
+        Api::V2::BookResource.paginator :paged
+        JSONAPI.configuration.top_level_meta_include_page_count = true
 
-    assert_cacheable_get :index, params: { include: 'book-comments' }
-    JSONAPI.configuration.top_level_meta_include_page_count = false
+        assert_cacheable_get :index, params: { include: 'book-comments' }
+        JSONAPI.configuration.top_level_meta_include_page_count = false
 
-    assert_response :success
-    assert_equal 91, json_response['meta']['page-count']
-    assert_equal 10, json_response['data'].size
-    assert_equal 'Book 0', json_response['data'][0]['attributes']['title']
-  end
+        assert_response :success
+        assert_equal 91, json_response['meta']['page-count']
+        assert_equal 10, json_response['data'].size
+        assert_equal 'Book 0', json_response['data'][0]['attributes']['title']
+      end
 
-  def test_books_no_page_count_in_meta_with_none_paginator
-    Api::V2::BookResource.paginator :none
-    JSONAPI.configuration.top_level_meta_include_page_count = true
+      def test_books_no_page_count_in_meta_with_none_paginator
+        Api::V2::BookResource.paginator :none
+        JSONAPI.configuration.top_level_meta_include_page_count = true
 
-    assert_cacheable_get :index, params: { include: 'book-comments' }
-    JSONAPI.configuration.top_level_meta_include_page_count = false
+        assert_cacheable_get :index, params: { include: 'book-comments' }
+        JSONAPI.configuration.top_level_meta_include_page_count = false
 
-    assert_response :success
-    assert_nil json_response['meta']['page-count']
-    assert_equal 901, json_response['data'].size
-    assert_equal 'Book 0', json_response['data'][0]['attributes']['title']
-  end
+        assert_response :success
+        assert_nil json_response['meta']['page-count']
+        assert_equal 901, json_response['data'].size
+        assert_equal 'Book 0', json_response['data'][0]['attributes']['title']
+      end
 
-  def test_books_record_count_in_meta_custom_name
-    Api::V2::BookResource.paginator :offset
-    JSONAPI.configuration.top_level_meta_include_record_count = true
-    JSONAPI.configuration.top_level_meta_record_count_key = 'total_records'
+      def test_books_record_count_in_meta_custom_name
+        Api::V2::BookResource.paginator :offset
+        JSONAPI.configuration.top_level_meta_include_record_count = true
+        JSONAPI.configuration.top_level_meta_record_count_key = 'total_records'
 
-    assert_cacheable_get :index, params: { include: 'book-comments' }
-    JSONAPI.configuration.top_level_meta_include_record_count = false
-    JSONAPI.configuration.top_level_meta_record_count_key = :record_count
+        assert_cacheable_get :index, params: { include: 'book-comments' }
+        JSONAPI.configuration.top_level_meta_include_record_count = false
+        JSONAPI.configuration.top_level_meta_record_count_key = :record_count
 
-    assert_response :success
-    assert_equal 901, json_response['meta']['total-records']
-    assert_equal 10, json_response['data'].size
-    assert_equal 'Book 0', json_response['data'][0]['attributes']['title']
-  end
+        assert_response :success
+        assert_equal 901, json_response['meta']['total-records']
+        assert_equal 10, json_response['data'].size
+        assert_equal 'Book 0', json_response['data'][0]['attributes']['title']
+      end
 
-  def test_books_page_count_in_meta_custom_name
-    Api::V2::BookResource.paginator :paged
-    JSONAPI.configuration.top_level_meta_include_page_count = true
-    JSONAPI.configuration.top_level_meta_page_count_key = 'total_pages'
+      def test_books_page_count_in_meta_custom_name
+        Api::V2::BookResource.paginator :paged
+        JSONAPI.configuration.top_level_meta_include_page_count = true
+        JSONAPI.configuration.top_level_meta_page_count_key = 'total_pages'
 
-    assert_cacheable_get :index, params: { include: 'book-comments' }
-    JSONAPI.configuration.top_level_meta_include_page_count = false
-    JSONAPI.configuration.top_level_meta_page_count_key = :page_count
+        assert_cacheable_get :index, params: { include: 'book-comments' }
+        JSONAPI.configuration.top_level_meta_include_page_count = false
+        JSONAPI.configuration.top_level_meta_page_count_key = :page_count
 
-    assert_response :success
-    assert_equal 91, json_response['meta']['total-pages']
-    assert_equal 10, json_response['data'].size
-    assert_equal 'Book 0', json_response['data'][0]['attributes']['title']
-  end
+        assert_response :success
+        assert_equal 91, json_response['meta']['total-pages']
+        assert_equal 10, json_response['data'].size
+        assert_equal 'Book 0', json_response['data'][0]['attributes']['title']
+      end
 
-  def test_books_offset_pagination_no_params_includes_query_count_one_level
-    Api::V2::BookResource.paginator :offset
+      def test_books_offset_pagination_no_params_includes_query_count_one_level
+        Api::V2::BookResource.paginator :offset
 
-    assert_query_count(5) do
-      assert_cacheable_get :index, params: { include: 'book-comments' }
+        assert_query_count(5) do
+          assert_cacheable_get :index, params: { include: 'book-comments' }
+        end
+        assert_response :success
+        assert_equal 10, json_response['data'].size
+        assert_equal 'Book 0', json_response['data'][0]['attributes']['title']
+      end
+
+      def test_books_offset_pagination_no_params_includes_query_count_two_levels
+        Api::V2::BookResource.paginator :offset
+
+        assert_query_count(7) do
+          assert_cacheable_get :index, params: { include: 'book-comments,book-comments.author' }
+        end
+        assert_response :success
+        assert_equal 10, json_response['data'].size
+        assert_equal 'Book 0', json_response['data'][0]['attributes']['title']
+      end
+
+      def test_books_offset_pagination
+        Api::V2::BookResource.paginator :offset
+
+        assert_cacheable_get :index, params: { page: { offset: 50, limit: 12 } }
+        assert_response :success
+        assert_equal 12, json_response['data'].size
+        assert_equal 'Book 50', json_response['data'][0]['attributes']['title']
+      end
+
+      def test_books_offset_pagination_bad_page_param
+        Api::V2::BookResource.paginator :offset
+
+        assert_cacheable_get :index, params: { page: { offset_bad: 50, limit: 12 } }
+        assert_response :bad_request
+        assert_match(/offset_bad is not an allowed page parameter./, json_response['errors'][0]['detail'])
+      end
+
+      def test_books_offset_pagination_bad_param_value_limit_to_large
+        Api::V2::BookResource.paginator :offset
+
+        assert_cacheable_get :index, params: { page: { offset: 50, limit: 1000 } }
+        assert_response :bad_request
+        assert_match(/Limit exceeds maximum page size of 20./, json_response['errors'][0]['detail'])
+      end
+
+      def test_books_offset_pagination_bad_param_value_limit_too_small
+        Api::V2::BookResource.paginator :offset
+
+        assert_cacheable_get :index, params: { page: { offset: 50, limit: -1 } }
+        assert_response :bad_request
+        assert_match(/-1 is not a valid value for limit page parameter./, json_response['errors'][0]['detail'])
+      end
+
+      def test_books_offset_pagination_bad_param_offset_less_than_zero
+        Api::V2::BookResource.paginator :offset
+
+        assert_cacheable_get :index, params: { page: { offset: -1, limit: 20 } }
+        assert_response :bad_request
+        assert_match(/-1 is not a valid value for offset page parameter./, json_response['errors'][0]['detail'])
+      end
+
+      def test_books_offset_pagination_invalid_page_format
+        Api::V2::BookResource.paginator :offset
+
+        assert_cacheable_get :index, params: { page: 50 }
+        assert_response :bad_request
+        assert_match(/Invalid Page Object./, json_response['errors'][0]['detail'])
+      end
+
+      def test_books_paged_pagination_no_params
+        Api::V2::BookResource.paginator :paged
+
+        assert_cacheable_get :index
+        assert_response :success
+        assert_equal 10, json_response['data'].size
+        assert_equal 'Book 0', json_response['data'][0]['attributes']['title']
+      end
+
+      def test_books_paged_pagination_no_page
+        Api::V2::BookResource.paginator :paged
+
+        assert_cacheable_get :index, params: { page: { size: 12 } }
+        assert_response :success
+        assert_equal 12, json_response['data'].size
+        assert_equal 'Book 0', json_response['data'][0]['attributes']['title']
+      end
+
+      def test_books_paged_pagination
+        Api::V2::BookResource.paginator :paged
+
+        assert_cacheable_get :index, params: { page: { number: 3, size: 12 } }
+        assert_response :success
+        assert_equal 12, json_response['data'].size
+        assert_equal 'Book 24', json_response['data'][0]['attributes']['title']
+      end
+
+      def test_books_paged_pagination_bad_page_param
+        Api::V2::BookResource.paginator :paged
+
+        assert_cacheable_get :index, params: { page: { number_bad: 50, size: 12 } }
+        assert_response :bad_request
+        assert_match(/number_bad is not an allowed page parameter./, json_response['errors'][0]['detail'])
+      end
+
+      def test_books_paged_pagination_bad_param_value_limit_to_large
+        Api::V2::BookResource.paginator :paged
+
+        assert_cacheable_get :index, params: { page: { number: 50, size: 1000 } }
+        assert_response :bad_request
+        assert_match(/size exceeds maximum page size of 20./, json_response['errors'][0]['detail'])
+      end
+
+      def test_books_paged_pagination_bad_param_value_limit_too_small
+        Api::V2::BookResource.paginator :paged
+
+        assert_cacheable_get :index, params: { page: { number: 50, size: -1 } }
+        assert_response :bad_request
+        assert_match(/-1 is not a valid value for size page parameter./, json_response['errors'][0]['detail'])
+      end
+
+      def test_books_paged_pagination_invalid_page_format_incorrect
+        Api::V2::BookResource.paginator :paged
+
+        assert_cacheable_get :index, params: { page: 'qwerty' }
+        assert_response :bad_request
+        assert_match(/0 is not a valid value for number page parameter./, json_response['errors'][0]['detail'])
+      end
+
+      def test_books_paged_pagination_invalid_page_format_interpret_int
+        Api::V2::BookResource.paginator :paged
+
+        assert_cacheable_get :index, params: { page: 3 }
+        assert_response :success
+        assert_equal 10, json_response['data'].size
+        assert_equal 'Book 20', json_response['data'][0]['attributes']['title']
+      end
+
+      def test_books_included_paged
+        Api::V2::BookResource.paginator :offset
+
+        assert_query_count(5) do
+          assert_cacheable_get :index, params: { filter: { id: '0' }, include: 'book-comments' }
+          assert_response :success
+          assert_equal 1, json_response['data'].size
+          assert_equal 'Book 0', json_response['data'][0]['attributes']['title']
+        end
+      end
+
+      def test_books_banned_non_book_admin
+        $test_user = Person.find(1001)
+        Api::V2::BookResource.paginator :offset
+        JSONAPI.configuration.top_level_meta_include_record_count = true
+        assert_query_count(3) do
+          assert_cacheable_get :index, params: { page: { offset: 50, limit: 12 } }
+          assert_response :success
+          assert_equal 12, json_response['data'].size
+          assert_equal 'Book 50', json_response['data'][0]['attributes']['title']
+          assert_equal 901, json_response['meta']['record-count']
+        end
+      ensure
+        JSONAPI.configuration.top_level_meta_include_record_count = false
+      end
+
+      def test_books_banned_non_book_admin_includes_switched
+        $test_user = Person.find(1001)
+        Api::V2::BookResource.paginator :offset
+        JSONAPI.configuration.top_level_meta_include_record_count = true
+        assert_query_count(5) do
+          assert_cacheable_get :index, params: { page: { offset: 0, limit: 12 }, include: 'book-comments' }
+          assert_response :success
+          assert_equal 12, json_response['data'].size
+          assert_equal 130, json_response['included'].size
+          assert_equal 'Book 0', json_response['data'][0]['attributes']['title']
+          assert_equal 26, json_response['data'][0]['relationships']['book-comments']['data'].size
+          assert_equal 'book-comments', json_response['included'][0]['type']
+          assert_equal 901, json_response['meta']['record-count']
+        end
+      ensure
+        JSONAPI.configuration.top_level_meta_include_record_count = false
+      end
+
+      def test_books_banned_non_book_admin_includes_nested_includes
+        $test_user = Person.find(1001)
+        JSONAPI.configuration.top_level_meta_include_record_count = true
+        Api::V2::BookResource.paginator :offset
+        assert_query_count(7) do
+          assert_cacheable_get :index, params: { page: { offset: 0, limit: 12 }, include: 'book-comments.author' }
+          assert_response :success
+          assert_equal 12, json_response['data'].size
+          assert_equal 132, json_response['included'].size
+          assert_equal 'Book 0', json_response['data'][0]['attributes']['title']
+          assert_equal 901, json_response['meta']['record-count']
+        end
+      ensure
+        JSONAPI.configuration.top_level_meta_include_record_count = false
+      end
+
+      def test_books_banned_admin
+        $test_user = Person.find(1005)
+        Api::V2::BookResource.paginator :offset
+        JSONAPI.configuration.top_level_meta_include_record_count = true
+        assert_query_count(3) do
+          assert_cacheable_get :index, params: { page: { offset: 50, limit: 12 }, filter: { banned: 'true' } }
+        end
+        assert_response :success
+        assert_equal 12, json_response['data'].size
+        assert_equal 'Book 651', json_response['data'][0]['attributes']['title']
+        assert_equal 99, json_response['meta']['record-count']
+      ensure
+        JSONAPI.configuration.top_level_meta_include_record_count = false
+      end
+
+      def test_books_not_banned_admin
+        $test_user = Person.find(1005)
+        Api::V2::BookResource.paginator :offset
+        JSONAPI.configuration.top_level_meta_include_record_count = true
+        assert_query_count(3) do
+          assert_cacheable_get :index,
+                               params: { page: { offset: 50, limit: 12 }, filter: { banned: 'false' },
+                                         fields: { books: 'id,title' } }
+        end
+        assert_response :success
+        assert_equal 12, json_response['data'].size
+        assert_equal 'Book 50', json_response['data'][0]['attributes']['title']
+        assert_equal 901, json_response['meta']['record-count']
+      ensure
+        JSONAPI.configuration.top_level_meta_include_record_count = false
+      end
+
+      def test_books_banned_non_book_admin_overlapped
+        $test_user = Person.find(1001)
+        Api::V2::BookResource.paginator :offset
+        JSONAPI.configuration.top_level_meta_include_record_count = true
+        assert_query_count(3) do
+          assert_cacheable_get :index, params: { page: { offset: 590, limit: 20 } }
+        end
+        assert_response :success
+        assert_equal 20, json_response['data'].size
+        assert_equal 'Book 590', json_response['data'][0]['attributes']['title']
+        assert_equal 901, json_response['meta']['record-count']
+      ensure
+        JSONAPI.configuration.top_level_meta_include_record_count = false
+      end
+
+      def test_books_included_exclude_unapproved
+        $test_user = Person.find(1001)
+        Api::V2::BookResource.paginator :none
+
+        assert_query_count(4) do
+          assert_cacheable_get :index, params: { filter: { id: '0,1,2,3,4' }, include: 'book-comments' }
+        end
+        assert_response :success
+        assert_equal 5, json_response['data'].size
+        assert_equal 'Book 0', json_response['data'][0]['attributes']['title']
+        assert_equal 130, json_response['included'].size
+        assert_equal 26, json_response['data'][0]['relationships']['book-comments']['data'].size
+      end
+
+      def test_books_included_all_comments_for_admin
+        $test_user = Person.find(1005)
+        Api::V2::BookResource.paginator :none
+
+        assert_cacheable_get :index, params: { filter: { id: '0,1,2,3,4' }, include: 'book-comments' }
+        assert_response :success
+        assert_equal 5, json_response['data'].size
+        assert_equal 'Book 0', json_response['data'][0]['attributes']['title']
+        assert_equal 255, json_response['included'].size
+        assert_equal 51, json_response['data'][0]['relationships']['book-comments']['data'].size
+      end
+
+      def test_books_filter_by_book_comment_id_limited_user
+        $test_user = Person.find(1001)
+
+        assert_cacheable_get :index, params: { filter: { book_comments: '0,52' } }
+        assert_response :success
+        assert_equal 1, json_response['data'].size
+      end
+
+      def test_books_filter_by_book_comment_id_admin_user
+        $test_user = Person.find(1005)
+
+        assert_cacheable_get :index, params: { filter: { book_comments: '0,52' } }
+        assert_response :success
+        assert_equal 2, json_response['data'].size
+      end
+
+      def test_index_related_resources_pagination
+        Api::V2::BookResource.paginator :offset
+
+        assert_cacheable_get :index_related_resources,
+                             params: { author_id: '1003', relationship: 'books', source: 'api/v2/authors' }
+        assert_response :success
+        assert_equal 10, json_response['data'].size
+        assert_equal 3, json_response['links'].size
+        assert_equal 'http://test.host/api/v2/authors/1003/books?page%5Blimit%5D=10&page%5Boffset%5D=0',
+                     json_response['links']['first']
+      end
     end
-    assert_response :success
-    assert_equal 10, json_response['data'].size
-    assert_equal 'Book 0', json_response['data'][0]['attributes']['title']
-  end
-
-  def test_books_offset_pagination_no_params_includes_query_count_two_levels
-    Api::V2::BookResource.paginator :offset
-
-    assert_query_count(7) do
-      assert_cacheable_get :index, params: { include: 'book-comments,book-comments.author' }
-    end
-    assert_response :success
-    assert_equal 10, json_response['data'].size
-    assert_equal 'Book 0', json_response['data'][0]['attributes']['title']
-  end
-
-  def test_books_offset_pagination
-    Api::V2::BookResource.paginator :offset
-
-    assert_cacheable_get :index, params: { page: { offset: 50, limit: 12 } }
-    assert_response :success
-    assert_equal 12, json_response['data'].size
-    assert_equal 'Book 50', json_response['data'][0]['attributes']['title']
-  end
-
-  def test_books_offset_pagination_bad_page_param
-    Api::V2::BookResource.paginator :offset
-
-    assert_cacheable_get :index, params: { page: { offset_bad: 50, limit: 12 } }
-    assert_response :bad_request
-    assert_match(/offset_bad is not an allowed page parameter./, json_response['errors'][0]['detail'])
-  end
-
-  def test_books_offset_pagination_bad_param_value_limit_to_large
-    Api::V2::BookResource.paginator :offset
-
-    assert_cacheable_get :index, params: { page: { offset: 50, limit: 1000 } }
-    assert_response :bad_request
-    assert_match(/Limit exceeds maximum page size of 20./, json_response['errors'][0]['detail'])
-  end
-
-  def test_books_offset_pagination_bad_param_value_limit_too_small
-    Api::V2::BookResource.paginator :offset
-
-    assert_cacheable_get :index, params: { page: { offset: 50, limit: -1 } }
-    assert_response :bad_request
-    assert_match(/-1 is not a valid value for limit page parameter./, json_response['errors'][0]['detail'])
-  end
-
-  def test_books_offset_pagination_bad_param_offset_less_than_zero
-    Api::V2::BookResource.paginator :offset
-
-    assert_cacheable_get :index, params: { page: { offset: -1, limit: 20 } }
-    assert_response :bad_request
-    assert_match(/-1 is not a valid value for offset page parameter./, json_response['errors'][0]['detail'])
-  end
-
-  def test_books_offset_pagination_invalid_page_format
-    Api::V2::BookResource.paginator :offset
-
-    assert_cacheable_get :index, params: { page: 50 }
-    assert_response :bad_request
-    assert_match(/Invalid Page Object./, json_response['errors'][0]['detail'])
-  end
-
-  def test_books_paged_pagination_no_params
-    Api::V2::BookResource.paginator :paged
-
-    assert_cacheable_get :index
-    assert_response :success
-    assert_equal 10, json_response['data'].size
-    assert_equal 'Book 0', json_response['data'][0]['attributes']['title']
-  end
-
-  def test_books_paged_pagination_no_page
-    Api::V2::BookResource.paginator :paged
-
-    assert_cacheable_get :index, params: { page: { size: 12 } }
-    assert_response :success
-    assert_equal 12, json_response['data'].size
-    assert_equal 'Book 0', json_response['data'][0]['attributes']['title']
-  end
-
-  def test_books_paged_pagination
-    Api::V2::BookResource.paginator :paged
-
-    assert_cacheable_get :index, params: { page: { number: 3, size: 12 } }
-    assert_response :success
-    assert_equal 12, json_response['data'].size
-    assert_equal 'Book 24', json_response['data'][0]['attributes']['title']
-  end
-
-  def test_books_paged_pagination_bad_page_param
-    Api::V2::BookResource.paginator :paged
-
-    assert_cacheable_get :index, params: { page: { number_bad: 50, size: 12 } }
-    assert_response :bad_request
-    assert_match(/number_bad is not an allowed page parameter./, json_response['errors'][0]['detail'])
-  end
-
-  def test_books_paged_pagination_bad_param_value_limit_to_large
-    Api::V2::BookResource.paginator :paged
-
-    assert_cacheable_get :index, params: { page: { number: 50, size: 1000 } }
-    assert_response :bad_request
-    assert_match(/size exceeds maximum page size of 20./, json_response['errors'][0]['detail'])
-  end
-
-  def test_books_paged_pagination_bad_param_value_limit_too_small
-    Api::V2::BookResource.paginator :paged
-
-    assert_cacheable_get :index, params: { page: { number: 50, size: -1 } }
-    assert_response :bad_request
-    assert_match(/-1 is not a valid value for size page parameter./, json_response['errors'][0]['detail'])
-  end
-
-  def test_books_paged_pagination_invalid_page_format_incorrect
-    Api::V2::BookResource.paginator :paged
-
-    assert_cacheable_get :index, params: { page: 'qwerty' }
-    assert_response :bad_request
-    assert_match(/0 is not a valid value for number page parameter./, json_response['errors'][0]['detail'])
-  end
-
-  def test_books_paged_pagination_invalid_page_format_interpret_int
-    Api::V2::BookResource.paginator :paged
-
-    assert_cacheable_get :index, params: { page: 3 }
-    assert_response :success
-    assert_equal 10, json_response['data'].size
-    assert_equal 'Book 20', json_response['data'][0]['attributes']['title']
-  end
-
-  def test_books_included_paged
-    Api::V2::BookResource.paginator :offset
-
-    assert_query_count(5) do
-      assert_cacheable_get :index, params: { filter: { id: '0' }, include: 'book-comments' }
-      assert_response :success
-      assert_equal 1, json_response['data'].size
-      assert_equal 'Book 0', json_response['data'][0]['attributes']['title']
-    end
-  end
-
-  def test_books_banned_non_book_admin
-    $test_user = Person.find(1001)
-    Api::V2::BookResource.paginator :offset
-    JSONAPI.configuration.top_level_meta_include_record_count = true
-    assert_query_count(3) do
-      assert_cacheable_get :index, params: { page: { offset: 50, limit: 12 } }
-      assert_response :success
-      assert_equal 12, json_response['data'].size
-      assert_equal 'Book 50', json_response['data'][0]['attributes']['title']
-      assert_equal 901, json_response['meta']['record-count']
-    end
-  ensure
-    JSONAPI.configuration.top_level_meta_include_record_count = false
-  end
-
-  def test_books_banned_non_book_admin_includes_switched
-    $test_user = Person.find(1001)
-    Api::V2::BookResource.paginator :offset
-    JSONAPI.configuration.top_level_meta_include_record_count = true
-    assert_query_count(5) do
-      assert_cacheable_get :index, params: { page: { offset: 0, limit: 12 }, include: 'book-comments' }
-      assert_response :success
-      assert_equal 12, json_response['data'].size
-      assert_equal 130, json_response['included'].size
-      assert_equal 'Book 0', json_response['data'][0]['attributes']['title']
-      assert_equal 26, json_response['data'][0]['relationships']['book-comments']['data'].size
-      assert_equal 'book-comments', json_response['included'][0]['type']
-      assert_equal 901, json_response['meta']['record-count']
-    end
-  ensure
-    JSONAPI.configuration.top_level_meta_include_record_count = false
-  end
-
-  def test_books_banned_non_book_admin_includes_nested_includes
-    $test_user = Person.find(1001)
-    JSONAPI.configuration.top_level_meta_include_record_count = true
-    Api::V2::BookResource.paginator :offset
-    assert_query_count(7) do
-      assert_cacheable_get :index, params: { page: { offset: 0, limit: 12 }, include: 'book-comments.author' }
-      assert_response :success
-      assert_equal 12, json_response['data'].size
-      assert_equal 132, json_response['included'].size
-      assert_equal 'Book 0', json_response['data'][0]['attributes']['title']
-      assert_equal 901, json_response['meta']['record-count']
-    end
-  ensure
-    JSONAPI.configuration.top_level_meta_include_record_count = false
-  end
-
-  def test_books_banned_admin
-    $test_user = Person.find(1005)
-    Api::V2::BookResource.paginator :offset
-    JSONAPI.configuration.top_level_meta_include_record_count = true
-    assert_query_count(3) do
-      assert_cacheable_get :index, params: { page: { offset: 50, limit: 12 }, filter: { banned: 'true' } }
-    end
-    assert_response :success
-    assert_equal 12, json_response['data'].size
-    assert_equal 'Book 651', json_response['data'][0]['attributes']['title']
-    assert_equal 99, json_response['meta']['record-count']
-  ensure
-    JSONAPI.configuration.top_level_meta_include_record_count = false
-  end
-
-  def test_books_not_banned_admin
-    $test_user = Person.find(1005)
-    Api::V2::BookResource.paginator :offset
-    JSONAPI.configuration.top_level_meta_include_record_count = true
-    assert_query_count(3) do
-      assert_cacheable_get :index,
-                           params: { page: { offset: 50, limit: 12 }, filter: { banned: 'false' },
-                                     fields: { books: 'id,title' } }
-    end
-    assert_response :success
-    assert_equal 12, json_response['data'].size
-    assert_equal 'Book 50', json_response['data'][0]['attributes']['title']
-    assert_equal 901, json_response['meta']['record-count']
-  ensure
-    JSONAPI.configuration.top_level_meta_include_record_count = false
-  end
-
-  def test_books_banned_non_book_admin_overlapped
-    $test_user = Person.find(1001)
-    Api::V2::BookResource.paginator :offset
-    JSONAPI.configuration.top_level_meta_include_record_count = true
-    assert_query_count(3) do
-      assert_cacheable_get :index, params: { page: { offset: 590, limit: 20 } }
-    end
-    assert_response :success
-    assert_equal 20, json_response['data'].size
-    assert_equal 'Book 590', json_response['data'][0]['attributes']['title']
-    assert_equal 901, json_response['meta']['record-count']
-  ensure
-    JSONAPI.configuration.top_level_meta_include_record_count = false
-  end
-
-  def test_books_included_exclude_unapproved
-    $test_user = Person.find(1001)
-    Api::V2::BookResource.paginator :none
-
-    assert_query_count(4) do
-      assert_cacheable_get :index, params: { filter: { id: '0,1,2,3,4' }, include: 'book-comments' }
-    end
-    assert_response :success
-    assert_equal 5, json_response['data'].size
-    assert_equal 'Book 0', json_response['data'][0]['attributes']['title']
-    assert_equal 130, json_response['included'].size
-    assert_equal 26, json_response['data'][0]['relationships']['book-comments']['data'].size
-  end
-
-  def test_books_included_all_comments_for_admin
-    $test_user = Person.find(1005)
-    Api::V2::BookResource.paginator :none
-
-    assert_cacheable_get :index, params: { filter: { id: '0,1,2,3,4' }, include: 'book-comments' }
-    assert_response :success
-    assert_equal 5, json_response['data'].size
-    assert_equal 'Book 0', json_response['data'][0]['attributes']['title']
-    assert_equal 255, json_response['included'].size
-    assert_equal 51, json_response['data'][0]['relationships']['book-comments']['data'].size
-  end
-
-  def test_books_filter_by_book_comment_id_limited_user
-    $test_user = Person.find(1001)
-
-    assert_cacheable_get :index, params: { filter: { book_comments: '0,52' } }
-    assert_response :success
-    assert_equal 1, json_response['data'].size
-  end
-
-  def test_books_filter_by_book_comment_id_admin_user
-    $test_user = Person.find(1005)
-
-    assert_cacheable_get :index, params: { filter: { book_comments: '0,52' } }
-    assert_response :success
-    assert_equal 2, json_response['data'].size
-  end
-
-  def test_index_related_resources_pagination
-    Api::V2::BookResource.paginator :offset
-
-    assert_cacheable_get :index_related_resources,
-                         params: { author_id: '1003', relationship: 'books', source: 'api/v2/authors' }
-    assert_response :success
-    assert_equal 10, json_response['data'].size
-    assert_equal 3, json_response['links'].size
-    assert_equal 'http://test.host/api/v2/authors/1003/books?page%5Blimit%5D=10&page%5Boffset%5D=0',
-                 json_response['links']['first']
   end
 end
 
-class Api::V2::BookCommentsControllerTest < ActionController::TestCase
-  def setup
-    JSONAPI.configuration.json_key_format = :dasherized_key
-    Api::V2::BookCommentResource.paginator :none
-    $test_user = Person.find(1001)
-  end
+module Api
+  module V2
+    class BookCommentsControllerTest < ActionController::TestCase
+      def setup
+        JSONAPI.configuration.json_key_format = :dasherized_key
+        Api::V2::BookCommentResource.paginator :none
+        $test_user = Person.find(1001)
+      end
 
-  def test_book_comments_all_for_admin
-    $test_user = Person.find(1005)
-    assert_query_count(2) do
-      assert_cacheable_get :index
-    end
-    assert_response :success
-    assert_equal 255, json_response['data'].size
-  end
+      def test_book_comments_all_for_admin
+        $test_user = Person.find(1005)
+        assert_query_count(2) do
+          assert_cacheable_get :index
+        end
+        assert_response :success
+        assert_equal 255, json_response['data'].size
+      end
 
-  def test_book_comments_unapproved_context_based
-    $test_user = Person.find(1005)
-    assert_query_count(2) do
-      assert_cacheable_get :index, params: { filter: { approved: 'false' } }
-    end
-    assert_response :success
-    assert_equal 125, json_response['data'].size
-  end
+      def test_book_comments_unapproved_context_based
+        $test_user = Person.find(1005)
+        assert_query_count(2) do
+          assert_cacheable_get :index, params: { filter: { approved: 'false' } }
+        end
+        assert_response :success
+        assert_equal 125, json_response['data'].size
+      end
 
-  def test_book_comments_exclude_unapproved_context_based
-    $test_user = Person.find(1001)
-    assert_query_count(2) do
-      assert_cacheable_get :index
+      def test_book_comments_exclude_unapproved_context_based
+        $test_user = Person.find(1001)
+        assert_query_count(2) do
+          assert_cacheable_get :index
+        end
+        assert_response :success
+        assert_equal 130, json_response['data'].size
+      end
     end
-    assert_response :success
-    assert_equal 130, json_response['data'].size
   end
 end
 
-class Api::V4::PostsControllerTest < ActionController::TestCase
-  def test_warn_on_joined_to_many
-    original_config = JSONAPI.configuration.dup
+module Api
+  module V4
+    class PostsControllerTest < ActionController::TestCase
+      def test_warn_on_joined_to_many
+        original_config = JSONAPI.configuration.dup
 
-    JSONAPI.configuration.warn_on_performance_issues = true
-    _out, err = capture_subprocess_io do
-      get :index, params: { fields: { posts: 'id,title' } }
+        JSONAPI.configuration.warn_on_performance_issues = true
+        _out, err = capture_subprocess_io do
+          get :index, params: { fields: { posts: 'id,title' } }
 
-      assert_response :success
+          assert_response :success
+        end
+
+        assert_match(
+          /Performance issue detected: `Api::V4::PostResource.records` returned non-normalized results in `Api::V4::PostResource.find_fragments`\./, err
+        )
+
+        JSONAPI.configuration.warn_on_performance_issues = false
+        _out, err = capture_subprocess_io do
+          get :index, params: { fields: { posts: 'id,title' } }
+
+          assert_response :success
+        end
+        # On older Ruby/Rails combinations, there may be deprecation warnings
+        # but we should not see the performance issue warning
+        refute_match(/Performance issue detected/, err)
+      ensure
+        JSONAPI.configuration = original_config
+      end
     end
-
-    assert_match(
-      /Performance issue detected: `Api::V4::PostResource.records` returned non-normalized results in `Api::V4::PostResource.find_fragments`\./, err
-    )
-
-    JSONAPI.configuration.warn_on_performance_issues = false
-    _out, err = capture_subprocess_io do
-      get :index, params: { fields: { posts: 'id,title' } }
-
-      assert_response :success
-    end
-    # On older Ruby/Rails combinations, there may be deprecation warnings
-    # but we should not see the performance issue warning
-    refute_match(/Performance issue detected/, err)
-  ensure
-    JSONAPI.configuration = original_config
   end
 end
 
-class Api::V4::BooksControllerTest < ActionController::TestCase
-  def setup
-    JSONAPI.configuration.json_key_format = :camelized_key
-  end
+module Api
+  module V4
+    class BooksControllerTest < ActionController::TestCase
+      def setup
+        JSONAPI.configuration.json_key_format = :camelized_key
+      end
 
-  def test_books_offset_pagination_meta
-    original_config = JSONAPI.configuration.dup
-    JSONAPI.configuration.top_level_meta_include_record_count = true
-    Api::V4::BookResource.paginator :offset
+      def test_books_offset_pagination_meta
+        original_config = JSONAPI.configuration.dup
+        JSONAPI.configuration.top_level_meta_include_record_count = true
+        Api::V4::BookResource.paginator :offset
 
-    assert_cacheable_get :index, params: { page: { offset: 50, limit: 12 } }
-    assert_response :success
-    assert_equal 12, json_response['data'].size
-    assert_equal 'Book 50', json_response['data'][0]['attributes']['title']
-    assert_equal 901, json_response['meta']['recordCount']
-  ensure
-    JSONAPI.configuration = original_config
-  end
+        assert_cacheable_get :index, params: { page: { offset: 50, limit: 12 } }
+        assert_response :success
+        assert_equal 12, json_response['data'].size
+        assert_equal 'Book 50', json_response['data'][0]['attributes']['title']
+        assert_equal 901, json_response['meta']['recordCount']
+      ensure
+        JSONAPI.configuration = original_config
+      end
 
-  def test_inherited_pagination
-    assert_equal :paged, Api::V4::BiggerBookResource._paginator
-  end
+      def test_inherited_pagination
+        assert_equal :paged, Api::V4::BiggerBookResource._paginator
+      end
 
-  def test_books_operation_links
-    original_config = JSONAPI.configuration.dup
-    Api::V4::BookResource.paginator :offset
+      def test_books_operation_links
+        original_config = JSONAPI.configuration.dup
+        Api::V4::BookResource.paginator :offset
 
-    assert_cacheable_get :index, params: { page: { offset: 50, limit: 12 } }
-    assert_response :success
-    assert_equal 12, json_response['data'].size
-    assert_equal 'Book 50', json_response['data'][0]['attributes']['title']
-    assert_equal 4, json_response['links'].size
-    # assert_equal 'https://test_corp.com', json_response['links']['spec']
-  ensure
-    JSONAPI.configuration = original_config
+        assert_cacheable_get :index, params: { page: { offset: 50, limit: 12 } }
+        assert_response :success
+        assert_equal 12, json_response['data'].size
+        assert_equal 'Book 50', json_response['data'][0]['attributes']['title']
+        assert_equal 4, json_response['links'].size
+        # assert_equal 'https://test_corp.com', json_response['links']['spec']
+      ensure
+        JSONAPI.configuration = original_config
+      end
+    end
   end
 end
 
@@ -2013,146 +2045,158 @@ class CategoriesControllerTest < ActionController::TestCase
   end
 end
 
-class Api::V1::PlanetsControllerTest < ActionController::TestCase
-end
-
-class Api::V1::MoonsControllerTest < ActionController::TestCase
-  def test_show_related_resource
-    assert_cacheable_get :show_related_resource,
-                         params: { crater_id: 'S56D', relationship: 'moon', source: 'api/v1/craters' }
-    assert_response :success
-    assert_hash_equals({
-                         data: {
-                           id: '1',
-                           type: 'moons',
-                           links: { self: 'http://test.host/api/v1/moons/1' },
-                           attributes: { name: 'Titan', description: 'Best known of the Saturn moons.' },
-                           relationships: {
-                             planet: { links: { self: 'http://test.host/api/v1/moons/1/relationships/planet',
-                                                related: 'http://test.host/api/v1/moons/1/planet' } },
-                             craters: { links: { self: 'http://test.host/api/v1/moons/1/relationships/craters',
-                                                 related: 'http://test.host/api/v1/moons/1/craters' } }
-                           }
-                         }
-                       }, json_response)
-  end
-
-  def test_show_related_resource_to_one_linkage_data
-    JSONAPI.configuration.always_include_to_one_linkage_data = true
-
-    assert_cacheable_get :show_related_resource,
-                         params: { crater_id: 'S56D', relationship: 'moon', source: 'api/v1/craters' }
-    assert_response :success
-    assert_hash_equals({
-                         data: {
-                           id: '1',
-                           type: 'moons',
-                           links: { self: 'http://test.host/api/v1/moons/1' },
-                           attributes: { name: 'Titan', description: 'Best known of the Saturn moons.' },
-                           relationships: {
-                             planet: { links: { self: 'http://test.host/api/v1/moons/1/relationships/planet',
-                                                related: 'http://test.host/api/v1/moons/1/planet' },
-                                       data: { type: 'planets', id: '1' } },
-                             craters: { links: { self: 'http://test.host/api/v1/moons/1/relationships/craters',
-                                                 related: 'http://test.host/api/v1/moons/1/craters' } }
-                           }
-                         }
-                       }, json_response)
-  ensure
-    JSONAPI.configuration.always_include_to_one_linkage_data = false
-  end
-
-  def test_index_related_resources_with_select_some_db_columns
-    Api::V1::MoonResource.paginator :paged
-    original_config = JSONAPI.configuration.dup
-    JSONAPI.configuration.top_level_meta_include_record_count = true
-    JSONAPI.configuration.json_key_format = :dasherized_key
-
-    assert_cacheable_get :index_related_resources,
-                         params: { planet_id: '1', relationship: 'moons', source: 'api/v1/planets' }
-    assert_response :success
-    assert_equal 1, json_response['meta']['record-count']
-  ensure
-    JSONAPI.configuration = original_config
+module Api
+  module V1
+    class PlanetsControllerTest < ActionController::TestCase
+    end
   end
 end
 
-class Api::V1::CratersControllerTest < ActionController::TestCase
-  def test_show_single
-    assert_cacheable_get :show, params: { id: 'S56D' }
-    assert_response :success
-    assert_kind_of Hash, json_response['data']
-    assert_equal 'S56D', json_response['data']['attributes']['code']
-    assert_equal 'Very large crater', json_response['data']['attributes']['description']
-    assert_nil json_response['included']
-  end
-
-  def test_index_related_resources
-    assert_cacheable_get :index_related_resources,
-                         params: { moon_id: '1', relationship: 'craters', source: 'api/v1/moons' }
-    assert_response :success
-    assert_hash_equals({
-                         data: [
-                           {
-                             id: 'A4D3',
-                             type: 'craters',
-                             links: { self: 'http://test.host/api/v1/craters/A4D3' },
-                             attributes: { code: 'A4D3', description: 'Small crater' },
-                             relationships: { moon: { links: {
-                               self: 'http://test.host/api/v1/craters/A4D3/relationships/moon', related: 'http://test.host/api/v1/craters/A4D3/moon'
-                             } } }
-                           },
-                           {
-                             id: 'S56D',
-                             type: 'craters',
-                             links: { self: 'http://test.host/api/v1/craters/S56D' },
-                             attributes: { code: 'S56D', description: 'Very large crater' },
-                             relationships: { moon: { links: {
-                               self: 'http://test.host/api/v1/craters/S56D/relationships/moon', related: 'http://test.host/api/v1/craters/S56D/moon'
-                             } } }
-                           }
-                         ]
-                       }, json_response)
-  end
-
-  def test_index_related_resources_filtered
-    $test_user = Person.find(1001)
-
-    assert_cacheable_get :index_related_resources,
-                         params: {
-                           moon_id: '1',
-                           relationship: 'craters',
-                           source: 'api/v1/moons',
-                           filter: { description: 'Small crater' }
-                         }
-
-    assert_response :success
-    assert_hash_equals({
-                         data: [
-                           {
-                             id: 'A4D3',
-                             type: 'craters',
-                             links: { self: 'http://test.host/api/v1/craters/A4D3' },
-                             attributes: { code: 'A4D3', description: 'Small crater' },
-                             relationships: {
-                               moon: {
-                                 links: {
-                                   self: 'http://test.host/api/v1/craters/A4D3/relationships/moon',
-                                   related: 'http://test.host/api/v1/craters/A4D3/moon'
-                                 }
+module Api
+  module V1
+    class MoonsControllerTest < ActionController::TestCase
+      def test_show_related_resource
+        assert_cacheable_get :show_related_resource,
+                             params: { crater_id: 'S56D', relationship: 'moon', source: 'api/v1/craters' }
+        assert_response :success
+        assert_hash_equals({
+                             data: {
+                               id: '1',
+                               type: 'moons',
+                               links: { self: 'http://test.host/api/v1/moons/1' },
+                               attributes: { name: 'Titan', description: 'Best known of the Saturn moons.' },
+                               relationships: {
+                                 planet: { links: { self: 'http://test.host/api/v1/moons/1/relationships/planet',
+                                                    related: 'http://test.host/api/v1/moons/1/planet' } },
+                                 craters: { links: { self: 'http://test.host/api/v1/moons/1/relationships/craters',
+                                                     related: 'http://test.host/api/v1/moons/1/craters' } }
                                }
                              }
-                           }
-                         ]
-                       }, json_response)
+                           }, json_response)
+      end
+
+      def test_show_related_resource_to_one_linkage_data
+        JSONAPI.configuration.always_include_to_one_linkage_data = true
+
+        assert_cacheable_get :show_related_resource,
+                             params: { crater_id: 'S56D', relationship: 'moon', source: 'api/v1/craters' }
+        assert_response :success
+        assert_hash_equals({
+                             data: {
+                               id: '1',
+                               type: 'moons',
+                               links: { self: 'http://test.host/api/v1/moons/1' },
+                               attributes: { name: 'Titan', description: 'Best known of the Saturn moons.' },
+                               relationships: {
+                                 planet: { links: { self: 'http://test.host/api/v1/moons/1/relationships/planet',
+                                                    related: 'http://test.host/api/v1/moons/1/planet' },
+                                           data: { type: 'planets', id: '1' } },
+                                 craters: { links: { self: 'http://test.host/api/v1/moons/1/relationships/craters',
+                                                     related: 'http://test.host/api/v1/moons/1/craters' } }
+                               }
+                             }
+                           }, json_response)
+      ensure
+        JSONAPI.configuration.always_include_to_one_linkage_data = false
+      end
+
+      def test_index_related_resources_with_select_some_db_columns
+        Api::V1::MoonResource.paginator :paged
+        original_config = JSONAPI.configuration.dup
+        JSONAPI.configuration.top_level_meta_include_record_count = true
+        JSONAPI.configuration.json_key_format = :dasherized_key
+
+        assert_cacheable_get :index_related_resources,
+                             params: { planet_id: '1', relationship: 'moons', source: 'api/v1/planets' }
+        assert_response :success
+        assert_equal 1, json_response['meta']['record-count']
+      ensure
+        JSONAPI.configuration = original_config
+      end
+    end
   end
+end
 
-  def test_show_relationship
-    assert_cacheable_get :show_relationship, params: { crater_id: 'S56D', relationship: 'moon' }
+module Api
+  module V1
+    class CratersControllerTest < ActionController::TestCase
+      def test_show_single
+        assert_cacheable_get :show, params: { id: 'S56D' }
+        assert_response :success
+        assert_kind_of Hash, json_response['data']
+        assert_equal 'S56D', json_response['data']['attributes']['code']
+        assert_equal 'Very large crater', json_response['data']['attributes']['description']
+        assert_nil json_response['included']
+      end
 
-    assert_response :success
-    assert_equal 'moons', json_response['data']['type']
-    assert_equal '1', json_response['data']['id']
+      def test_index_related_resources
+        assert_cacheable_get :index_related_resources,
+                             params: { moon_id: '1', relationship: 'craters', source: 'api/v1/moons' }
+        assert_response :success
+        assert_hash_equals({
+                             data: [
+                               {
+                                 id: 'A4D3',
+                                 type: 'craters',
+                                 links: { self: 'http://test.host/api/v1/craters/A4D3' },
+                                 attributes: { code: 'A4D3', description: 'Small crater' },
+                                 relationships: { moon: { links: {
+                                   self: 'http://test.host/api/v1/craters/A4D3/relationships/moon', related: 'http://test.host/api/v1/craters/A4D3/moon'
+                                 } } }
+                               },
+                               {
+                                 id: 'S56D',
+                                 type: 'craters',
+                                 links: { self: 'http://test.host/api/v1/craters/S56D' },
+                                 attributes: { code: 'S56D', description: 'Very large crater' },
+                                 relationships: { moon: { links: {
+                                   self: 'http://test.host/api/v1/craters/S56D/relationships/moon', related: 'http://test.host/api/v1/craters/S56D/moon'
+                                 } } }
+                               }
+                             ]
+                           }, json_response)
+      end
+
+      def test_index_related_resources_filtered
+        $test_user = Person.find(1001)
+
+        assert_cacheable_get :index_related_resources,
+                             params: {
+                               moon_id: '1',
+                               relationship: 'craters',
+                               source: 'api/v1/moons',
+                               filter: { description: 'Small crater' }
+                             }
+
+        assert_response :success
+        assert_hash_equals({
+                             data: [
+                               {
+                                 id: 'A4D3',
+                                 type: 'craters',
+                                 links: { self: 'http://test.host/api/v1/craters/A4D3' },
+                                 attributes: { code: 'A4D3', description: 'Small crater' },
+                                 relationships: {
+                                   moon: {
+                                     links: {
+                                       self: 'http://test.host/api/v1/craters/A4D3/relationships/moon',
+                                       related: 'http://test.host/api/v1/craters/A4D3/moon'
+                                     }
+                                   }
+                                 }
+                               }
+                             ]
+                           }, json_response)
+      end
+
+      def test_show_relationship
+        assert_cacheable_get :show_relationship, params: { crater_id: 'S56D', relationship: 'moon' }
+
+        assert_response :success
+        assert_equal 'moons', json_response['data']['type']
+        assert_equal '1', json_response['data']['id']
+      end
+    end
   end
 end
 
@@ -2209,77 +2253,97 @@ class VehiclesControllerTest < ActionController::TestCase
   end
 end
 
-class Api::V7::ClientsControllerTest < ActionController::TestCase
-  def test_get_namespaced_model_not_matching_resource_using_model_hint
-    assert_cacheable_get :index
-    assert_response :success
-    assert_equal 'clients', json_response['data'][0]['type']
-  ensure
-    Api::V7::ClientResource._model_hints['api/v7/customer'] = 'clients'
-  end
+module Api
+  module V7
+    class ClientsControllerTest < ActionController::TestCase
+      def test_get_namespaced_model_not_matching_resource_using_model_hint
+        assert_cacheable_get :index
+        assert_response :success
+        assert_equal 'clients', json_response['data'][0]['type']
+      ensure
+        Api::V7::ClientResource._model_hints['api/v7/customer'] = 'clients'
+      end
 
-  def test_get_namespaced_model_not_matching_resource_not_using_model_hint
-    Api::V7::ClientResource._model_hints.delete('api/v7/customer')
+      def test_get_namespaced_model_not_matching_resource_not_using_model_hint
+        Api::V7::ClientResource._model_hints.delete('api/v7/customer')
 
-    assert_cacheable_get :index
-    assert_response :success
-    assert_equal 'customers', json_response['data'][0]['type']
-  ensure
-    Api::V7::ClientResource._model_hints['api/v7/customer'] = 'clients'
-  end
-end
-
-class Api::V7::CustomersControllerTest < ActionController::TestCase
-  def test_get_namespaced_model_matching_resource
-    assert_cacheable_get :index
-    assert_response :success
-    assert_equal 'customers', json_response['data'][0]['type']
-  end
-end
-
-class Api::V7::CategoriesControllerTest < ActionController::TestCase
-  def test_uncaught_error_in_controller_translated_to_internal_server_error
-    get :show, params: { id: '1' }
-
-    assert_response 500
-    assert_match(/Internal Server Error/, json_response['errors'][0]['detail'])
-  end
-
-  def test_not_allowed_error_in_controller
-    original_config = JSONAPI.configuration.dup
-    JSONAPI.configuration.exception_class_allowlist = []
-    get :show, params: { id: '1' }
-
-    assert_response 500
-    assert_match(/Internal Server Error/, json_response['errors'][0]['detail'])
-  ensure
-    JSONAPI.configuration = original_config
-  end
-
-  def test_allowed_error_in_controller
-    original_config = JSONAPI.configuration.dup
-    $PostProcessorRaisesErrors = true
-    JSONAPI.configuration.exception_class_allowlist = [PostsController::SubSpecialError]
-    assert_raises PostsController::SubSpecialError do
-      assert_cacheable_get :show, params: { id: '1' }
+        assert_cacheable_get :index
+        assert_response :success
+        assert_equal 'customers', json_response['data'][0]['type']
+      ensure
+        Api::V7::ClientResource._model_hints['api/v7/customer'] = 'clients'
+      end
     end
-  ensure
-    JSONAPI.configuration = original_config
-    $PostProcessorRaisesErrors = false
   end
 end
 
-class Api::V6::PostsControllerTest < ActionController::TestCase
-  def test_caching_with_join_from_resource_with_sql_fragment
-    assert_cacheable_get :index, params: { include: 'section' }
-    assert_response :success
+module Api
+  module V7
+    class CustomersControllerTest < ActionController::TestCase
+      def test_get_namespaced_model_matching_resource
+        assert_cacheable_get :index
+        assert_response :success
+        assert_equal 'customers', json_response['data'][0]['type']
+      end
+    end
   end
 end
 
-class Api::V6::SectionsControllerTest < ActionController::TestCase
-  def test_caching_with_join_to_resource_with_sql_fragment
-    assert_cacheable_get :index, params: { include: 'posts' }
-    assert_response :success
+module Api
+  module V7
+    class CategoriesControllerTest < ActionController::TestCase
+      def test_uncaught_error_in_controller_translated_to_internal_server_error
+        get :show, params: { id: '1' }
+
+        assert_response 500
+        assert_match(/Internal Server Error/, json_response['errors'][0]['detail'])
+      end
+
+      def test_not_allowed_error_in_controller
+        original_config = JSONAPI.configuration.dup
+        JSONAPI.configuration.exception_class_allowlist = []
+        get :show, params: { id: '1' }
+
+        assert_response 500
+        assert_match(/Internal Server Error/, json_response['errors'][0]['detail'])
+      ensure
+        JSONAPI.configuration = original_config
+      end
+
+      def test_allowed_error_in_controller
+        original_config = JSONAPI.configuration.dup
+        $PostProcessorRaisesErrors = true
+        JSONAPI.configuration.exception_class_allowlist = [PostsController::SubSpecialError]
+        assert_raises PostsController::SubSpecialError do
+          assert_cacheable_get :show, params: { id: '1' }
+        end
+      ensure
+        JSONAPI.configuration = original_config
+        $PostProcessorRaisesErrors = false
+      end
+    end
+  end
+end
+
+module Api
+  module V6
+    class PostsControllerTest < ActionController::TestCase
+      def test_caching_with_join_from_resource_with_sql_fragment
+        assert_cacheable_get :index, params: { include: 'section' }
+        assert_response :success
+      end
+    end
+  end
+end
+
+module Api
+  module V6
+    class SectionsControllerTest < ActionController::TestCase
+      def test_caching_with_join_to_resource_with_sql_fragment
+        assert_cacheable_get :index, params: { include: 'posts' }
+        assert_response :success
+      end
+    end
   end
 end
 
@@ -2326,613 +2390,619 @@ class AuthorsControllerTest < ActionController::TestCase
   end
 end
 
-class Api::V2::AuthorsControllerTest < ActionController::TestCase
-  def test_cache_pollution_for_non_admin_indirect_access_to_banned_books
-    cache = ActiveSupport::Cache::MemoryStore.new
-    with_resource_caching(cache) do
-      $test_user = Person.find(1005)
-      get :show, params: { id: '1002', include: 'books' }
+module Api
+  module V2
+    class AuthorsControllerTest < ActionController::TestCase
+      def test_cache_pollution_for_non_admin_indirect_access_to_banned_books
+        cache = ActiveSupport::Cache::MemoryStore.new
+        with_resource_caching(cache) do
+          $test_user = Person.find(1005)
+          get :show, params: { id: '1002', include: 'books' }
 
-      assert_response :success
-      assert_equal 2, json_response['included'].length
+          assert_response :success
+          assert_equal 2, json_response['included'].length
 
-      $test_user = Person.find(1001)
-      get :show, params: { id: '1002', include: 'books' }
+          $test_user = Person.find(1001)
+          get :show, params: { id: '1002', include: 'books' }
 
-      assert_response :success
-      assert_equal 1, json_response['included'].length
+          assert_response :success
+          assert_equal 1, json_response['included'].length
+        end
+      end
     end
   end
 end
 
-class Api::BoxesControllerTest < ActionController::TestCase
-  def test_complex_includes_base
-    assert_cacheable_get :index
-    assert_response :success
-  end
+module Api
+  class BoxesControllerTest < ActionController::TestCase
+    def test_complex_includes_base
+      assert_cacheable_get :index
+      assert_response :success
+    end
 
-  def test_complex_includes_filters_nil_includes
-    assert_cacheable_get :index, params: { include: ',,' }
-    assert_response :success
-  end
+    def test_complex_includes_filters_nil_includes
+      assert_cacheable_get :index, params: { include: ',,' }
+      assert_response :success
+    end
 
-  def test_complex_includes_two_level
-    assert_cacheable_get :index, params: { include: 'things,things.user' }
+    def test_complex_includes_two_level
+      assert_cacheable_get :index, params: { include: 'things,things.user' }
 
-    assert_response :success
+      assert_response :success
 
-    # The test is hardcoded with the include order. This should be changed at some
-    # point since either thing could come first and still be valid
-    assert_equal '10', json_response['included'][0]['id']
-    assert_equal 'things', json_response['included'][0]['type']
-    assert_equal '10001',  json_response['included'][0]['relationships']['user']['data']['id']
-    assert_nil json_response['included'][0]['relationships']['things']['data']
+      # The test is hardcoded with the include order. This should be changed at some
+      # point since either thing could come first and still be valid
+      assert_equal '10', json_response['included'][0]['id']
+      assert_equal 'things', json_response['included'][0]['type']
+      assert_equal '10001',  json_response['included'][0]['relationships']['user']['data']['id']
+      assert_nil json_response['included'][0]['relationships']['things']['data']
 
-    assert_equal '20', json_response['included'][1]['id']
-    assert_equal 'things', json_response['included'][1]['type']
-    assert_equal '10001', json_response['included'][1]['relationships']['user']['data']['id']
-    assert_nil json_response['included'][1]['relationships']['things']['data']
-  end
+      assert_equal '20', json_response['included'][1]['id']
+      assert_equal 'things', json_response['included'][1]['type']
+      assert_equal '10001', json_response['included'][1]['relationships']['user']['data']['id']
+      assert_nil json_response['included'][1]['relationships']['things']['data']
+    end
 
-  def test_complex_includes_things_nested_things
-    assert_cacheable_get :index, params: { include: 'things,things.things,things.things.things' }
+    def test_complex_includes_things_nested_things
+      assert_cacheable_get :index, params: { include: 'things,things.things,things.things.things' }
 
-    assert_response :success
-    assert_hash_equals(
-      {
-        'data' => [
-          {
-            'id' => '100',
-            'type' => 'boxes',
-            'links' => {
-              'self' => 'http://test.host/api/boxes/100'
-            },
-            'relationships' => {
-              'things' => {
-                'links' => {
-                  'self' => 'http://test.host/api/boxes/100/relationships/things',
-                  'related' => 'http://test.host/api/boxes/100/things'
-                },
-                'data' => [
-                  {
-                    'type' => 'things',
-                    'id' => '10'
+      assert_response :success
+      assert_hash_equals(
+        {
+          'data' => [
+            {
+              'id' => '100',
+              'type' => 'boxes',
+              'links' => {
+                'self' => 'http://test.host/api/boxes/100'
+              },
+              'relationships' => {
+                'things' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/boxes/100/relationships/things',
+                    'related' => 'http://test.host/api/boxes/100/things'
                   },
-                  {
-                    'type' => 'things',
-                    'id' => '20'
-                  }
-                ]
+                  'data' => [
+                    {
+                      'type' => 'things',
+                      'id' => '10'
+                    },
+                    {
+                      'type' => 'things',
+                      'id' => '20'
+                    }
+                  ]
+                }
               }
-            }
-          },
-          {
-            'id' => '102',
-            'type' => 'boxes',
-            'links' => {
-              'self' => 'http://test.host/api/boxes/102'
             },
-            'relationships' => {
-              'things' => {
-                'links' => {
-                  'self' => 'http://test.host/api/boxes/102/relationships/things',
-                  'related' => 'http://test.host/api/boxes/102/things'
-                },
-                'data' => [
-                  {
-                    'type' => 'things',
-                    'id' => '30'
-                  }
-                ]
-              }
-            }
-          }
-        ],
-        'included' => [
-          {
-            'id' => '10',
-            'type' => 'things',
-            'links' => {
-              'self' => 'http://test.host/api/things/10'
-            },
-            'relationships' => {
-              'box' => {
-                'links' => {
-                  'self' => 'http://test.host/api/things/10/relationships/box',
-                  'related' => 'http://test.host/api/things/10/box'
-                },
-                'data' => {
-                  'type' => 'boxes',
-                  'id' => '100'
-                }
+            {
+              'id' => '102',
+              'type' => 'boxes',
+              'links' => {
+                'self' => 'http://test.host/api/boxes/102'
               },
-              'user' => {
-                'links' => {
-                  'self' => 'http://test.host/api/things/10/relationships/user',
-                  'related' => 'http://test.host/api/things/10/user'
-                }
-              },
-              'things' => {
-                'links' => {
-                  'self' => 'http://test.host/api/things/10/relationships/things',
-                  'related' => 'http://test.host/api/things/10/things'
-                },
-                'data' => [
-                  {
-                    'type' => 'things',
-                    'id' => '20'
-                  }
-                ]
-              }
-            }
-          },
-          {
-            'id' => '20',
-            'type' => 'things',
-            'links' => {
-              'self' => 'http://test.host/api/things/20'
-            },
-            'relationships' => {
-              'box' => {
-                'links' => {
-                  'self' => 'http://test.host/api/things/20/relationships/box',
-                  'related' => 'http://test.host/api/things/20/box'
-                },
-                'data' => {
-                  'type' => 'boxes',
-                  'id' => '100'
-                }
-              },
-              'user' => {
-                'links' => {
-                  'self' => 'http://test.host/api/things/20/relationships/user',
-                  'related' => 'http://test.host/api/things/20/user'
-                }
-              },
-              'things' => {
-                'links' => {
-                  'self' => 'http://test.host/api/things/20/relationships/things',
-                  'related' => 'http://test.host/api/things/20/things'
-                },
-                'data' => [
-                  {
-                    'type' => 'things',
-                    'id' => '10'
-                  }
-                ]
-              }
-            }
-          },
-          {
-            'id' => '30',
-            'type' => 'things',
-            'links' => {
-              'self' => 'http://test.host/api/things/30'
-            },
-            'relationships' => {
-              'box' => {
-                'links' => {
-                  'self' => 'http://test.host/api/things/30/relationships/box',
-                  'related' => 'http://test.host/api/things/30/box'
-                },
-                'data' => {
-                  'type' => 'boxes',
-                  'id' => '102'
-                }
-              },
-              'user' => {
-                'links' => {
-                  'self' => 'http://test.host/api/things/30/relationships/user',
-                  'related' => 'http://test.host/api/things/30/user'
-                }
-              },
-              'things' => {
-                'links' => {
-                  'self' => 'http://test.host/api/things/30/relationships/things',
-                  'related' => 'http://test.host/api/things/30/things'
-                },
-                'data' => [
-                  {
-                    'type' => 'things',
-                    'id' => '40'
+              'relationships' => {
+                'things' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/boxes/102/relationships/things',
+                    'related' => 'http://test.host/api/boxes/102/things'
                   },
-                  {
-                    'type' => 'things',
-                    'id' => '50'
-                  }
-
-                ]
-              }
-            }
-          },
-          {
-            'id' => '40',
-            'type' => 'things',
-            'links' => {
-              'self' => 'http://test.host/api/things/40'
-            },
-            'relationships' => {
-              'box' => {
-                'links' => {
-                  'self' => 'http://test.host/api/things/40/relationships/box',
-                  'related' => 'http://test.host/api/things/40/box'
-                }
-              },
-              'user' => {
-                'links' => {
-                  'self' => 'http://test.host/api/things/40/relationships/user',
-                  'related' => 'http://test.host/api/things/40/user'
-                }
-              },
-              'things' => {
-                'links' => {
-                  'self' => 'http://test.host/api/things/40/relationships/things',
-                  'related' => 'http://test.host/api/things/40/things'
-                },
-                'data' => []
-              }
-            }
-          },
-          {
-            'id' => '50',
-            'type' => 'things',
-            'links' => {
-              'self' => 'http://test.host/api/things/50'
-            },
-            'relationships' => {
-              'box' => {
-                'links' => {
-                  'self' => 'http://test.host/api/things/50/relationships/box',
-                  'related' => 'http://test.host/api/things/50/box'
-                }
-              },
-              'user' => {
-                'links' => {
-                  'self' => 'http://test.host/api/things/50/relationships/user',
-                  'related' => 'http://test.host/api/things/50/user'
-                }
-              },
-              'things' => {
-                'links' => {
-                  'self' => 'http://test.host/api/things/50/relationships/things',
-                  'related' => 'http://test.host/api/things/50/things'
-                },
-                'data' => [
-                  {
-                    'type' => 'things',
-                    'id' => '60'
-                  }
-                ]
-              }
-            }
-          },
-          {
-            'id' => '60',
-            'type' => 'things',
-            'links' => {
-              'self' => 'http://test.host/api/things/60'
-            },
-            'relationships' => {
-              'box' => {
-                'links' => {
-                  'self' => 'http://test.host/api/things/60/relationships/box',
-                  'related' => 'http://test.host/api/things/60/box'
-                }
-              },
-              'user' => {
-                'links' => {
-                  'self' => 'http://test.host/api/things/60/relationships/user',
-                  'related' => 'http://test.host/api/things/60/user'
-                }
-              },
-              'things' => {
-                'links' => {
-                  'self' => 'http://test.host/api/things/60/relationships/things',
-                  'related' => 'http://test.host/api/things/60/things'
+                  'data' => [
+                    {
+                      'type' => 'things',
+                      'id' => '30'
+                    }
+                  ]
                 }
               }
             }
-          }
-        ]
-      },
-      json_response
-    )
-  end
-
-  def test_complex_includes_nested_things_secondary_users
-    assert_cacheable_get :index, params: { include: 'things,things.user,things.things' }
-
-    assert_response :success
-    assert_hash_equals(
-      {
-        'data' => [
-          {
-            'id' => '100',
-            'type' => 'boxes',
-            'links' => {
-              'self' => 'http://test.host/api/boxes/100'
-            },
-            'relationships' => {
-              'things' => {
-                'links' => {
-                  'self' => 'http://test.host/api/boxes/100/relationships/things',
-                  'related' => 'http://test.host/api/boxes/100/things'
-                },
-                'data' => [
-                  {
-                    'type' => 'things',
-                    'id' => '10'
+          ],
+          'included' => [
+            {
+              'id' => '10',
+              'type' => 'things',
+              'links' => {
+                'self' => 'http://test.host/api/things/10'
+              },
+              'relationships' => {
+                'box' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/things/10/relationships/box',
+                    'related' => 'http://test.host/api/things/10/box'
                   },
-                  {
-                    'type' => 'things',
-                    'id' => '20'
+                  'data' => {
+                    'type' => 'boxes',
+                    'id' => '100'
                   }
-                ]
-              }
-            }
-          },
-          {
-            'id' => '102',
-            'type' => 'boxes',
-            'links' => {
-              'self' => 'http://test.host/api/boxes/102'
-            },
-            'relationships' => {
-              'things' => {
-                'links' => {
-                  'self' => 'http://test.host/api/boxes/102/relationships/things',
-                  'related' => 'http://test.host/api/boxes/102/things'
                 },
-                'data' => [
-                  {
-                    'type' => 'things',
-                    'id' => '30'
+                'user' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/things/10/relationships/user',
+                    'related' => 'http://test.host/api/things/10/user'
                   }
-                ]
-              }
-            }
-          }
-        ],
-        'included' => [
-          {
-            'id' => '10',
-            'type' => 'things',
-            'links' => {
-              'self' => 'http://test.host/api/things/10'
-            },
-            'relationships' => {
-              'box' => {
-                'links' => {
-                  'self' => 'http://test.host/api/things/10/relationships/box',
-                  'related' => 'http://test.host/api/things/10/box'
                 },
-                'data' => {
-                  'type' => 'boxes',
-                  'id' => '100'
-                }
-              },
-              'user' => {
-                'links' => {
-                  'self' => 'http://test.host/api/things/10/relationships/user',
-                  'related' => 'http://test.host/api/things/10/user'
-                },
-                'data' => {
-                  'type' => 'users',
-                  'id' => '10001'
-                }
-              },
-              'things' => {
-                'links' => {
-                  'self' => 'http://test.host/api/things/10/relationships/things',
-                  'related' => 'http://test.host/api/things/10/things'
-                },
-                'data' => [
-                  {
-                    'type' => 'things',
-                    'id' => '20'
-                  }
-                ]
-              }
-            }
-          },
-          {
-            'id' => '20',
-            'type' => 'things',
-            'links' => {
-              'self' => 'http://test.host/api/things/20'
-            },
-            'relationships' => {
-              'box' => {
-                'links' => {
-                  'self' => 'http://test.host/api/things/20/relationships/box',
-                  'related' => 'http://test.host/api/things/20/box'
-                },
-                'data' => {
-                  'type' => 'boxes',
-                  'id' => '100'
-                }
-              },
-              'user' => {
-                'links' => {
-                  'self' => 'http://test.host/api/things/20/relationships/user',
-                  'related' => 'http://test.host/api/things/20/user'
-                },
-                'data' => {
-                  'type' => 'users',
-                  'id' => '10001'
-                }
-              },
-              'things' => {
-                'links' => {
-                  'self' => 'http://test.host/api/things/20/relationships/things',
-                  'related' => 'http://test.host/api/things/20/things'
-                },
-                'data' => [
-                  {
-                    'type' => 'things',
-                    'id' => '10'
-                  }
-                ]
-              }
-            }
-          },
-          {
-            'id' => '30',
-            'type' => 'things',
-            'links' => {
-              'self' => 'http://test.host/api/things/30'
-            },
-            'relationships' => {
-              'box' => {
-                'links' => {
-                  'self' => 'http://test.host/api/things/30/relationships/box',
-                  'related' => 'http://test.host/api/things/30/box'
-                },
-                'data' => {
-                  'type' => 'boxes',
-                  'id' => '102'
-                }
-              },
-              'user' => {
-                'links' => {
-                  'self' => 'http://test.host/api/things/30/relationships/user',
-                  'related' => 'http://test.host/api/things/30/user'
-                },
-                'data' => {
-                  'type' => 'users',
-                  'id' => '10002'
-                }
-
-              },
-              'things' => {
-                'links' => {
-                  'self' => 'http://test.host/api/things/30/relationships/things',
-                  'related' => 'http://test.host/api/things/30/things'
-                },
-                'data' => [
-                  {
-                    'type' => 'things',
-                    'id' => '40'
+                'things' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/things/10/relationships/things',
+                    'related' => 'http://test.host/api/things/10/things'
                   },
-                  {
-                    'type' => 'things',
-                    'id' => '50'
+                  'data' => [
+                    {
+                      'type' => 'things',
+                      'id' => '20'
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              'id' => '20',
+              'type' => 'things',
+              'links' => {
+                'self' => 'http://test.host/api/things/20'
+              },
+              'relationships' => {
+                'box' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/things/20/relationships/box',
+                    'related' => 'http://test.host/api/things/20/box'
+                  },
+                  'data' => {
+                    'type' => 'boxes',
+                    'id' => '100'
+                  }
+                },
+                'user' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/things/20/relationships/user',
+                    'related' => 'http://test.host/api/things/20/user'
+                  }
+                },
+                'things' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/things/20/relationships/things',
+                    'related' => 'http://test.host/api/things/20/things'
+                  },
+                  'data' => [
+                    {
+                      'type' => 'things',
+                      'id' => '10'
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              'id' => '30',
+              'type' => 'things',
+              'links' => {
+                'self' => 'http://test.host/api/things/30'
+              },
+              'relationships' => {
+                'box' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/things/30/relationships/box',
+                    'related' => 'http://test.host/api/things/30/box'
+                  },
+                  'data' => {
+                    'type' => 'boxes',
+                    'id' => '102'
+                  }
+                },
+                'user' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/things/30/relationships/user',
+                    'related' => 'http://test.host/api/things/30/user'
+                  }
+                },
+                'things' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/things/30/relationships/things',
+                    'related' => 'http://test.host/api/things/30/things'
+                  },
+                  'data' => [
+                    {
+                      'type' => 'things',
+                      'id' => '40'
+                    },
+                    {
+                      'type' => 'things',
+                      'id' => '50'
+                    }
+
+                  ]
+                }
+              }
+            },
+            {
+              'id' => '40',
+              'type' => 'things',
+              'links' => {
+                'self' => 'http://test.host/api/things/40'
+              },
+              'relationships' => {
+                'box' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/things/40/relationships/box',
+                    'related' => 'http://test.host/api/things/40/box'
+                  }
+                },
+                'user' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/things/40/relationships/user',
+                    'related' => 'http://test.host/api/things/40/user'
+                  }
+                },
+                'things' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/things/40/relationships/things',
+                    'related' => 'http://test.host/api/things/40/things'
+                  },
+                  'data' => []
+                }
+              }
+            },
+            {
+              'id' => '50',
+              'type' => 'things',
+              'links' => {
+                'self' => 'http://test.host/api/things/50'
+              },
+              'relationships' => {
+                'box' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/things/50/relationships/box',
+                    'related' => 'http://test.host/api/things/50/box'
+                  }
+                },
+                'user' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/things/50/relationships/user',
+                    'related' => 'http://test.host/api/things/50/user'
+                  }
+                },
+                'things' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/things/50/relationships/things',
+                    'related' => 'http://test.host/api/things/50/things'
+                  },
+                  'data' => [
+                    {
+                      'type' => 'things',
+                      'id' => '60'
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              'id' => '60',
+              'type' => 'things',
+              'links' => {
+                'self' => 'http://test.host/api/things/60'
+              },
+              'relationships' => {
+                'box' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/things/60/relationships/box',
+                    'related' => 'http://test.host/api/things/60/box'
+                  }
+                },
+                'user' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/things/60/relationships/user',
+                    'related' => 'http://test.host/api/things/60/user'
+                  }
+                },
+                'things' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/things/60/relationships/things',
+                    'related' => 'http://test.host/api/things/60/things'
+                  }
+                }
+              }
+            }
+          ]
+        },
+        json_response
+      )
+    end
+
+    def test_complex_includes_nested_things_secondary_users
+      assert_cacheable_get :index, params: { include: 'things,things.user,things.things' }
+
+      assert_response :success
+      assert_hash_equals(
+        {
+          'data' => [
+            {
+              'id' => '100',
+              'type' => 'boxes',
+              'links' => {
+                'self' => 'http://test.host/api/boxes/100'
+              },
+              'relationships' => {
+                'things' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/boxes/100/relationships/things',
+                    'related' => 'http://test.host/api/boxes/100/things'
+                  },
+                  'data' => [
+                    {
+                      'type' => 'things',
+                      'id' => '10'
+                    },
+                    {
+                      'type' => 'things',
+                      'id' => '20'
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              'id' => '102',
+              'type' => 'boxes',
+              'links' => {
+                'self' => 'http://test.host/api/boxes/102'
+              },
+              'relationships' => {
+                'things' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/boxes/102/relationships/things',
+                    'related' => 'http://test.host/api/boxes/102/things'
+                  },
+                  'data' => [
+                    {
+                      'type' => 'things',
+                      'id' => '30'
+                    }
+                  ]
+                }
+              }
+            }
+          ],
+          'included' => [
+            {
+              'id' => '10',
+              'type' => 'things',
+              'links' => {
+                'self' => 'http://test.host/api/things/10'
+              },
+              'relationships' => {
+                'box' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/things/10/relationships/box',
+                    'related' => 'http://test.host/api/things/10/box'
+                  },
+                  'data' => {
+                    'type' => 'boxes',
+                    'id' => '100'
+                  }
+                },
+                'user' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/things/10/relationships/user',
+                    'related' => 'http://test.host/api/things/10/user'
+                  },
+                  'data' => {
+                    'type' => 'users',
+                    'id' => '10001'
+                  }
+                },
+                'things' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/things/10/relationships/things',
+                    'related' => 'http://test.host/api/things/10/things'
+                  },
+                  'data' => [
+                    {
+                      'type' => 'things',
+                      'id' => '20'
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              'id' => '20',
+              'type' => 'things',
+              'links' => {
+                'self' => 'http://test.host/api/things/20'
+              },
+              'relationships' => {
+                'box' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/things/20/relationships/box',
+                    'related' => 'http://test.host/api/things/20/box'
+                  },
+                  'data' => {
+                    'type' => 'boxes',
+                    'id' => '100'
+                  }
+                },
+                'user' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/things/20/relationships/user',
+                    'related' => 'http://test.host/api/things/20/user'
+                  },
+                  'data' => {
+                    'type' => 'users',
+                    'id' => '10001'
+                  }
+                },
+                'things' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/things/20/relationships/things',
+                    'related' => 'http://test.host/api/things/20/things'
+                  },
+                  'data' => [
+                    {
+                      'type' => 'things',
+                      'id' => '10'
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              'id' => '30',
+              'type' => 'things',
+              'links' => {
+                'self' => 'http://test.host/api/things/30'
+              },
+              'relationships' => {
+                'box' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/things/30/relationships/box',
+                    'related' => 'http://test.host/api/things/30/box'
+                  },
+                  'data' => {
+                    'type' => 'boxes',
+                    'id' => '102'
+                  }
+                },
+                'user' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/things/30/relationships/user',
+                    'related' => 'http://test.host/api/things/30/user'
+                  },
+                  'data' => {
+                    'type' => 'users',
+                    'id' => '10002'
                   }
 
-                ]
-              }
-            }
-          },
-          {
-            'id' => '40',
-            'type' => 'things',
-            'links' => {
-              'self' => 'http://test.host/api/things/40'
-            },
-            'relationships' => {
-              'box' => {
-                'links' => {
-                  'self' => 'http://test.host/api/things/40/relationships/box',
-                  'related' => 'http://test.host/api/things/40/box'
-                }
-              },
-              'user' => {
-                'links' => {
-                  'self' => 'http://test.host/api/things/40/relationships/user',
-                  'related' => 'http://test.host/api/things/40/user'
-                }
-              },
-              'things' => {
-                'links' => {
-                  'self' => 'http://test.host/api/things/40/relationships/things',
-                  'related' => 'http://test.host/api/things/40/things'
-                }
-              }
-            }
-          },
-          {
-            'id' => '50',
-            'type' => 'things',
-            'links' => {
-              'self' => 'http://test.host/api/things/50'
-            },
-            'relationships' => {
-              'box' => {
-                'links' => {
-                  'self' => 'http://test.host/api/things/50/relationships/box',
-                  'related' => 'http://test.host/api/things/50/box'
-                }
-              },
-              'user' => {
-                'links' => {
-                  'self' => 'http://test.host/api/things/50/relationships/user',
-                  'related' => 'http://test.host/api/things/50/user'
-                }
-              },
-              'things' => {
-                'links' => {
-                  'self' => 'http://test.host/api/things/50/relationships/things',
-                  'related' => 'http://test.host/api/things/50/things'
-                }
-              }
-            }
-          },
-          {
-            'id' => '10001',
-            'type' => 'users',
-            'links' => {
-              'self' => 'http://test.host/api/users/10001'
-            },
-            'attributes' => {
-              'name' => 'user 1'
-            },
-            'relationships' => {
-              'things' => {
-                'links' => {
-                  'self' => 'http://test.host/api/users/10001/relationships/things',
-                  'related' => 'http://test.host/api/users/10001/things'
                 },
-                'data' => [
-                  {
-                    'type' => 'things',
-                    'id' => '10'
+                'things' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/things/30/relationships/things',
+                    'related' => 'http://test.host/api/things/30/things'
                   },
-                  {
-                    'type' => 'things',
-                    'id' => '20'
-                  }
-                ]
+                  'data' => [
+                    {
+                      'type' => 'things',
+                      'id' => '40'
+                    },
+                    {
+                      'type' => 'things',
+                      'id' => '50'
+                    }
+
+                  ]
+                }
               }
-            }
-          },
-          {
-            'id' => '10002',
-            'type' => 'users',
-            'links' => {
-              'self' => 'http://test.host/api/users/10002'
             },
-            'attributes' => {
-              'name' => 'user 2'
-            },
-            'relationships' => {
-              'things' => {
-                'links' => {
-                  'self' => 'http://test.host/api/users/10002/relationships/things',
-                  'related' => 'http://test.host/api/users/10002/things'
+            {
+              'id' => '40',
+              'type' => 'things',
+              'links' => {
+                'self' => 'http://test.host/api/things/40'
+              },
+              'relationships' => {
+                'box' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/things/40/relationships/box',
+                    'related' => 'http://test.host/api/things/40/box'
+                  }
                 },
-                'data' => [
-                  {
-                    'type' => 'things',
-                    'id' => '30'
+                'user' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/things/40/relationships/user',
+                    'related' => 'http://test.host/api/things/40/user'
                   }
-                ]
+                },
+                'things' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/things/40/relationships/things',
+                    'related' => 'http://test.host/api/things/40/things'
+                  }
+                }
+              }
+            },
+            {
+              'id' => '50',
+              'type' => 'things',
+              'links' => {
+                'self' => 'http://test.host/api/things/50'
+              },
+              'relationships' => {
+                'box' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/things/50/relationships/box',
+                    'related' => 'http://test.host/api/things/50/box'
+                  }
+                },
+                'user' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/things/50/relationships/user',
+                    'related' => 'http://test.host/api/things/50/user'
+                  }
+                },
+                'things' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/things/50/relationships/things',
+                    'related' => 'http://test.host/api/things/50/things'
+                  }
+                }
+              }
+            },
+            {
+              'id' => '10001',
+              'type' => 'users',
+              'links' => {
+                'self' => 'http://test.host/api/users/10001'
+              },
+              'attributes' => {
+                'name' => 'user 1'
+              },
+              'relationships' => {
+                'things' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/users/10001/relationships/things',
+                    'related' => 'http://test.host/api/users/10001/things'
+                  },
+                  'data' => [
+                    {
+                      'type' => 'things',
+                      'id' => '10'
+                    },
+                    {
+                      'type' => 'things',
+                      'id' => '20'
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              'id' => '10002',
+              'type' => 'users',
+              'links' => {
+                'self' => 'http://test.host/api/users/10002'
+              },
+              'attributes' => {
+                'name' => 'user 2'
+              },
+              'relationships' => {
+                'things' => {
+                  'links' => {
+                    'self' => 'http://test.host/api/users/10002/relationships/things',
+                    'related' => 'http://test.host/api/users/10002/things'
+                  },
+                  'data' => [
+                    {
+                      'type' => 'things',
+                      'id' => '30'
+                    }
+                  ]
+                }
               }
             }
-          }
-        ]
-      },
-      json_response
-    )
+          ]
+        },
+        json_response
+      )
+    end
   end
 end
 
@@ -2997,35 +3067,41 @@ class RobotsControllerTest < ActionController::TestCase
   end
 end
 
-class Api::V6::AuthorDetailsControllerTest < ActionController::TestCase
-  def after_teardown
-    Api::V6::AuthorDetailResource.paginator :none # TODO: ???
-  end
+module Api
+  module V6
+    class AuthorDetailsControllerTest < ActionController::TestCase
+      def after_teardown
+        Api::V6::AuthorDetailResource.paginator :none # TODO: ???
+      end
 
-  def test_that_the_last_two_author_details_belong_to_an_author
-    Api::V6::AuthorDetailResource.paginator :offset
+      def test_that_the_last_two_author_details_belong_to_an_author
+        Api::V6::AuthorDetailResource.paginator :offset
 
-    total_count = AuthorDetail.count
+        total_count = AuthorDetail.count
 
-    assert_operator total_count, :>=, 2
+        assert_operator total_count, :>=, 2
 
-    assert_cacheable_get :index, params: { sort: :id, include: :author, page: { limit: 10, offset: total_count - 2 } }
-    assert_response :success
-    assert_equal 2, json_response['data'].size
-    assert_not_nil json_response['data'][0]['relationships']['author']['data']
-    assert_not_nil json_response['data'][1]['relationships']['author']['data']
-  end
+        assert_cacheable_get :index,
+                             params: { sort: :id, include: :author, page: { limit: 10, offset: total_count - 2 } }
+        assert_response :success
+        assert_equal 2, json_response['data'].size
+        assert_not_nil json_response['data'][0]['relationships']['author']['data']
+        assert_not_nil json_response['data'][1]['relationships']['author']['data']
+      end
 
-  def test_that_the_last_author_detail_includes_its_author_even_if_returned_as_the_single_entry_on_a_page_with_nonzero_offset
-    Api::V6::AuthorDetailResource.paginator :offset
+      def test_that_the_last_author_detail_includes_its_author_even_if_returned_as_the_single_entry_on_a_page_with_nonzero_offset
+        Api::V6::AuthorDetailResource.paginator :offset
 
-    total_count = AuthorDetail.count
+        total_count = AuthorDetail.count
 
-    assert_operator total_count, :>=, 2
+        assert_operator total_count, :>=, 2
 
-    assert_cacheable_get :index, params: { sort: :id, include: :author, page: { limit: 10, offset: total_count - 1 } }
-    assert_response :success
-    assert_equal 1, json_response['data'].size
-    assert_not_nil json_response['data'][0]['relationships']['author']['data']
+        assert_cacheable_get :index,
+                             params: { sort: :id, include: :author, page: { limit: 10, offset: total_count - 1 } }
+        assert_response :success
+        assert_equal 1, json_response['data'].size
+        assert_not_nil json_response['data'][0]['relationships']['author']['data']
+      end
+    end
   end
 end
